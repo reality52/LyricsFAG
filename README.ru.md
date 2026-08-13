@@ -67,9 +67,12 @@
   чисто отбраковываются; wrong-song auto-corrects, которые шарили
   одно ключевое слово с вашим запросом, тоже отбраковываются.
   *(Новое в v1.2.0.)*
-- **Две PyInstaller-сборки, по одному бинарю каждая.** Тонкий
-  `~50 МБ` `lite` `.exe` (только LRCLIB + Genius) и `~4 ГБ` `portable`
-  `.exe`, бандлящий `torch` + `demucs` + `faster-whisper` + веса моделей
+- **Три PyInstaller-сборки, по одному бинарю каждая.** Тонкий
+  `~50 МБ` `lite` `.exe` (только LRCLIB + Genius, без локального
+  аудиоанализа), `~400 МБ` `standard` `.exe` (полный аудио-стек на
+  CPU-only torch; веса Whisper + Demucs скачиваются при первом
+  `--use-audio-analysis`) и `~4 ГБ` `portable` `.exe`, бандлящий
+  CUDA-`torch` + `demucs` + `faster-whisper` + веса моделей
   (дефолтный `whisper-small` ~500 МБ + `htdemucs_ft` ~84 МБ) для
   полностью офлайнового использования. Каждый бинарь dual-mode:
   двойной клик открывает Tk-GUI, аргумент с путём из терминала
@@ -97,8 +100,9 @@
 3. Сборка готового `.exe` (пользователю не нужен Python):
 
    ```bat
-   build.bat                REM собирает ОБА варианта (lite и portable) в dist\  (по одному .exe на вариант)
-   build.bat lite           REM только LyricsFAG-Lite.exe     (~50 МБ; модели скачиваются при первом аудиоанализе)
+   build.bat                REM собирает ВСЕ варианта (lite, standard, portable) в dist\  (по одному .exe на вариант)
+   build.bat lite           REM только LyricsFAG-Lite.exe     (~50 МБ; LRCLIB+Genius, без аудиоанализа)
+   build.bat standard       REM только LyricsFAG-Standard.exe (~400 МБ; CPU-only; модели скачиваются при первом аудиоанализе)
    build.bat portable       REM только LyricsFAG-Portable.exe (~4 ГБ; полностью офлайн; вшит whisper-small + htdemucs_ft)
    ```
 
@@ -423,8 +427,10 @@ Silero VAD в faster-whisper). Патч ленивый (только при пе
   `faster-whisper`) и появления модели на диске анализатор
   грузит её с `local_files_only=True` (интернет не нужен).
 - **lite**-сборка PyInstaller **не** ставит
-  `requirements-audio.txt`, поэтому её пользователи видят
-  `LyricsFailure` с подсказкой про portable-сборку. Подробности --
+  `requirements-audio.txt` и исключает аудио-стек из бандла через
+  `--exclude-module`, поэтому её пользователи видят
+  `LyricsFailure` с подсказкой про standard- или portable-сборку.
+  Подробности --
   в [Сборка исполняемого файла](#сборка-исполняемого-файла).
 - Можно указать собственную папку с моделью через `--audio-model-path`,
   чтобы вшить пред-скачанные веса в ваш `.exe`. Скрипт `build-portable.bat`
@@ -439,7 +445,7 @@ Silero VAD в faster-whisper). Патч ленивый (только при пе
 
 ## Сборка исполняемого файла
 
-`build.bat` -- тонкий оркестратор, который запускает **два** варианта
+`build.bat` -- тонкий оркестратор, который запускает **три** варианта
 PyInstaller. Каждый вариант даёт **один dual-mode `.exe`** в папке
 `dist\`. Один бинарь обслуживает обе поверхности:
 
@@ -452,34 +458,39 @@ PyInstaller. Каждый вариант даёт **один dual-mode `.exe`** 
   цветные строки лога, финальное summary. Тот же `.exe`, никакого
   второго бинаря.
 
-| Вариант     | Выходной бинарь                  | Размер        | Аудио-анализ                          | Сеть при первом запуске |
-|-------------|----------------------------------|---------------|---------------------------------------|-------------------------|
-| **lite**    | `dist\LyricsFAG-Lite.exe`        | **~50 МБ**    | **Не поддерживается** (только LRCLIB + Genius) | Да  -- веса whisper+demucs скачиваются при первом аудиоанализе (lite-пользователи получают `LyricsFailure`-подсказку про portable) |
-| **portable**| `dist\LyricsFAG-Portable.exe`    | **~4 ГБ**     | Полный Whisper (дефолт `small`) + Demucs (`htdemucs_ft`) + бандл весов | Нет -- после пред-загрузки `models\whisper-small\` и `models\demucs\` через скрипты ниже `.exe` работает полностью офлайн |
+| Вариант      | Выходной бинарь                   | Размер        | Аудио-анализ                          | Сеть при первом запуске |
+|--------------|-----------------------------------|---------------|---------------------------------------|-------------------------|
+| **lite**     | `dist\LyricsFAG-Lite.exe`         | **~50 МБ**    | **Не поддерживается** (только LRCLIB + Genius) | Нет -- аудиоанализ недоступен (lite-пользователи получают `LyricsFailure`-подсказку про standard/portable) |
+| **standard** | `dist\LyricsFAG-Standard.exe`     | **~400 МБ**   | Полный Whisper (дефолт `base`) + Demucs (`htdemucs_ft`), CPU-only | Да -- веса whisper + demucs скачиваются при первом `--use-audio-analysis` |
+| **portable** | `dist\LyricsFAG-Portable.exe`     | **~4 ГБ**     | Полный Whisper (дефолт `small`) + Demucs (`htdemucs_ft`) + CUDA + бандл весов | Нет -- после пред-загрузки `models\whisper-small\` и `models\demucs\` работает полностью офлайн |
 
-> **Почему lite ~50 МБ, а portable ~4 ГБ?**
-> `demucs` 4.x тянет `torch` транзитивно (~3.8 ГБ на Windows).
+> **Почему lite ~50 МБ, standard ~400 МБ, а portable ~4 ГБ?**
+> `demucs` 4.x тянет `torch` транзитивно, а дефолтный PyPI-`torch` --
+> это CUDA-сборка (~3.8 ГБ cuBLAS/CUDA/cuDNN-библиотек на Windows).
 > PyInstaller `--onefile` бандлит всю Python-среду в `.exe`, поэтому
-> portable платит полную цену torch плюс вшитые веса `whisper-small`
-> (~500 МБ) плюс `htdemucs_ft` (~84 МБ) = ~4 ГБ. Lite обходит эту
-> цену тем, что просто не ставит `requirements-audio.txt`. **Единственная**
-> разница между двумя вариантами -- ставится ли `requirements-audio.txt`
-> перед запуском pyinstaller. См. `requirements.txt` и
+> portable платит полную цену CUDA-torch плюс вшитые веса
+> `whisper-small` (~500 МБ) плюс `htdemucs_ft` (~84 МБ) = ~4 ГБ.
+> standard ставит CPU-only `torch` из
+> `https://download.pytorch.org/whl/cpu` и НЕ вшивает веса, поэтому
+> остаётся ~400 МБ и докачивает модели при первом использовании.
+> lite вообще не ставит аудио-стек и исключает его из сборки через
+> `--exclude-module`, поэтому ~50 МБ. См. `requirements.txt` и
 > `requirements-audio.txt`.
 
 > **Изменение поведения vs v1.1.2:** **lite** больше **не**
 > поддерживает локальный аудио-анализ. Пользователи, которые
 > включат "Use audio analysis" в lite GUI, получат чистый
-> `LyricsFailure` с подсказкой про portable-сборку.
+> `LyricsFailure` с подсказкой про standard/portable-сборку.
 
 ### Команды сборки
 
 ```bat
-REM Оба варианта (по умолчанию; создаёт два dual-mode .exe в dist\).
+REM Все три варианта (по умолчанию; создаёт три dual-mode .exe в dist\).
 build.bat
 
 REM Только один вариант.
 build.bat lite
+build.bat standard
 build.bat portable
 ```
 
@@ -540,20 +551,27 @@ build.bat portable
 
 ### Как отличить `.exe` друг от друга
 
-* `LyricsFAG-Lite.exe` -- для пользователей, которым иногда нужен
-  аудиоанализ и у которых стабильный интернет (веса Whisper + Demucs
-  скачиваются при первом `--use-audio-analysis`).
+* `LyricsFAG-Lite.exe` -- самый маленький отпечаток; только LRCLIB +
+  Genius (локального аудиоанализа нет вообще).
+* `LyricsFAG-Standard.exe` -- для пользователей, которым нужен
+  локальный аудиоанализ без ~4 ГБ portable-загрузки: полный Whisper
+  + Demucs на CPU, веса скачиваются при первом
+  `--use-audio-analysis` (нужен стабильный интернет).
 * `LyricsFAG-Portable.exe` -- для USB-носителей, изолированных
-  машин и корпоративных сетей с DPI, где 500 МБ-загрузка при первом
-  запуске была бы заблокирована. Вшит `models\whisper-small\` и
-  `models\demucs\` для полностью офлайновой работы.
+  машин и корпоративных сетей с DPI, где загрузка при первом
+  запуске была бы заблокирована. Вшиты CUDA-torch +
+  `models\whisper-small\` и `models\demucs\` для полностью
+  офлайновой (и GPU-ускоренной) работы.
 
 В конце сборки вы увидите summary вида::
 
 ```
 === Build complete ===
-  dist\LyricsFAG-Lite.exe       (dual-mode, ~50 МБ; модели скачиваются при первом запуске)
+  dist\LyricsFAG-Lite.exe       (dual-mode, ~50 МБ; LRCLIB+Genius only)
     CLI:    dist\LyricsFAG-Lite.exe "C:\Music\Library"
+    GUI:    Двойной клик в Проводнике.  Тот же .exe -- _wants_gui() авто-диспетчит.
+  dist\LyricsFAG-Standard.exe   (dual-mode, ~400 МБ; CPU-only; модели скачиваются при первом запуске)
+    CLI:    dist\LyricsFAG-Standard.exe "C:\Music\Library"
     GUI:    Двойной клик в Проводнике.  Тот же .exe -- _wants_gui() авто-диспетчит.
   dist\LyricsFAG-Portable.exe   (dual-mode, ~4 ГБ; полностью офлайн; засеяны small whisper + htdemucs_ft)
     CLI:    dist\LyricsFAG-Portable.exe "C:\Music\Library"
@@ -563,8 +581,17 @@ build.bat portable
 Для *nix-сборки эквивалентная ручная команда:
 
 ```bash
-# lite (один dual-mode .exe)
-pyinstaller --noconfirm --onefile --console  --name LyricsFAG-Lite  --paths . lyricsfag.py
+# lite (один dual-mode .exe; исключает аудио-стек, чтобы остаться ~50 МБ)
+pyinstaller --noconfirm --onefile --console  --name LyricsFAG-Lite  --paths . \
+  --exclude-module torch --exclude-module torchaudio --exclude-module demucs \
+  --exclude-module faster_whisper --exclude-module ctranslate2 \
+  --exclude-module numpy --exclude-module scipy \
+  lyricsfag.py
+
+# standard (один dual-mode .exe; CPU-only torch, без вшитых весов)
+pyinstaller --noconfirm --onefile --console  --name LyricsFAG-Standard --paths . \
+  --collect-all faster_whisper --collect-all demucs \
+  lyricsfag.py
 
 # portable (один dual-mode .exe; только после того, как оба download-скрипта
 #  засеяли models/whisper-small + models/demucs)
@@ -593,8 +620,9 @@ LyricsFAG/
 │   └── settings.py          # персистентные настройки GUI (JSON в %APPDATA%)
 ├── requirements.txt         # основные зависимости (всегда ставятся)
 ├── requirements-audio.txt   # опционально: Whisper + Demucs + torch
-├── build.bat                # оркестратор: lite / portable / all
-├── build-lite.bat           # один ~50 МБ .exe (модели скачиваются при первом запуске)
+├── build.bat                # оркестратор: lite / standard / portable / all
+├── build-lite.bat           # один ~50 МБ .exe (только LRCLIB+Genius)
+├── build-standard.bat       # один ~400 МБ .exe (CPU-only; модели скачиваются при первом запуске)
 ├── build-portable.bat       # один ~4 ГБ .exe (веса вшиты)
 ├── scripts/
 │   ├── download_whisper_model.py    # HF-mirror Range-resume загрузчик (Whisper)

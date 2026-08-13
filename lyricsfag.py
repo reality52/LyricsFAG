@@ -185,7 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Local audio transcription via faster-whisper as a 3rd fallback "
             "(after LRCLIB + Genius). The lite build does not support "
-            "this; download the portable build, or `pip install -r "
+            "this; use the standard or portable build, or `pip install -r "
             "requirements-audio.txt` for dev runs."
         ),
     )

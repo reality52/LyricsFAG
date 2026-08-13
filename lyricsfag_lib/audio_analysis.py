@@ -314,9 +314,10 @@ def missing_audio_hint(pkg: str) -> str:
       * Normal dev run: hint at ``pip install <pkg>``.
       * Frozen PyInstaller build (most likely the lite build, which
         intentionally omits the audio stack so the .exe stays at the
-        documented ~50 MB): point the user at the **portable** build
-        instead.  ``pip install`` can't be done inside a read-only
-        bundled .exe, so the dev-run hint would just confuse them.
+        documented ~50 MB): point the user at the **standard or
+        portable** build instead.  ``pip install`` can't be done inside
+        a read-only bundled .exe, so the dev-run hint would just
+        confuse them.
 
     The function is now part of the public surface (no leading
     underscore) so :mod:`lyricsfag` and :mod:`lyricsfag_gui` can
@@ -326,8 +327,8 @@ def missing_audio_hint(pkg: str) -> str:
     :meth:`DemucsIsolator._ensure_separator`) and the three
     external ones in :mod:`lyricsfag` and :mod:`lyricsfag_gui`
     all share this string so a lite `.exe` user always gets a
-    consistent "use the portable build" hint instead of the
-    misleading "pip install ..." that can't run inside a
+    consistent "use the standard or portable build" hint instead
+    of the misleading "pip install ..." that can't run inside a
     read-only bundled binary.  The output is rendered as a
     :class:`LyricsFailure.reason` for the GUI / CLI log panel,
     so it should stay a single sentence (no bullet lists or
@@ -336,8 +337,8 @@ def missing_audio_hint(pkg: str) -> str:
     if getattr(sys, "frozen", False):
         return (
             f"{pkg} not bundled in this .exe (the lite build does "
-            "not include the audio-analysis stack; use the portable "
-            "build to enable local Whisper + Demucs)"
+            "not include the audio-analysis stack; use the standard "
+            "or portable build to enable local Whisper + Demucs)"
         )
     return f"{pkg} not installed (pip install {pkg})"
 

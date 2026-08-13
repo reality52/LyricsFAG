@@ -6,8 +6,8 @@ REM auto-dispatch in :func:`lyricsfag._wants_gui`.  Does NOT bundle
 REM faster-whisper / demucs / torch / scipy, so the local audio-analysis
 REM chain (``--use-audio-analysis`` / the GUI "Use audio analysis"
 REM checkbox) is unavailable on this build -- a user who enables it
-REM gets a clean ``LyricsFailure`` telling them to grab the portable
-REM build instead.
+REM gets a clean ``LyricsFailure`` telling them to grab the standard
+REM or portable build instead.
 REM
 REM Output (alongside any portable variant the user might have built
 REM elsewhere with build-portable.bat):
@@ -36,6 +36,22 @@ REM model weights) and the lite build skips that cost entirely by
 REM not installing requirements-audio.txt.  See
 REM ``requirements-audio.txt`` and ``README.md`` for the per-variant
 REM size table.
+REM
+REM Defensive --exclude-module list
+REM -------------------------------
+REM PyInstaller follows the LAZY imports the audio stack sits behind
+REM (``import torch`` in ``device.py``, ``from demucs.pretrained import
+REM get_model`` and ``from faster_whisper import WhisperModel`` in
+REM ``audio_analysis.py``) and will happily bundle torch + demucs +
+REM faster-whisper + ctranslate2 + numpy + scipy into the "lite" .exe
+REM when those packages happen to be installed in the SAME environment
+REM (e.g. after a ``build.bat portable`` / ``build.bat standard`` run).
+REM That is what silently bloated the lite .exe to ~3 GB in shared-env
+REM builds.  The explicit excludes below pin the lite binary to the
+REM ~50 MB contract regardless of what else is installed -- the audio
+REM path is disabled in this variant anyway, and ``device.py`` /
+REM ``audio_analysis.py`` already fall back to a clean
+REM ``LyricsFailure`` when those imports are missing at runtime.
 REM
 REM Cleanup
 REM -------
@@ -74,6 +90,13 @@ pyinstaller ^
   --console ^
   --name LyricsFAG-Lite ^
   --paths . ^
+  --exclude-module torch ^
+  --exclude-module torchaudio ^
+  --exclude-module demucs ^
+  --exclude-module faster_whisper ^
+  --exclude-module ctranslate2 ^
+  --exclude-module numpy ^
+  --exclude-module scipy ^
   lyricsfag.py
 if errorlevel 1 goto :fail
 

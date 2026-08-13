@@ -67,6 +67,18 @@ if exist LyricsFAG-Portable.spec          del /q LyricsFAG-Portable.spec
 echo === Installing build + runtime dependencies (portable) ===
 pip install --upgrade pip
 pip install -r requirements.txt
+REM If a prior ``build-standard.bat`` left CPU-only torch in this env, force
+REM a CUDA reinstall.  Otherwise ``pip install -r requirements-audio.txt``
+REM would keep the CPU build (pip treats the local-version ``2.6.0+cpu``
+REM as newer than the plain ``2.6.0`` PyPI wheel) and the portable .exe
+REM would silently lose GPU support.  ``torch.version.cuda`` is None on
+REM CPU-only builds and a version string on CUDA builds; a missing torch
+REM also exits non-zero and just hits a no-op uninstall below.
+python -c "import torch; raise SystemExit(0 if torch.version.cuda else 1)" >nul 2>&1
+if errorlevel 1 (
+    echo === CPU-only torch detected (from a standard build); reinstalling CUDA torch ===
+    pip uninstall -y torch torchaudio
+)
 pip install -r requirements-audio.txt
 pip install pyinstaller==6.*
 

@@ -10,8 +10,14 @@
 # Who installs this file?
 # ------------------------
 #   1. ``build-portable.bat``        -- bundles the whole audio stack
-#                                      into the portable .exe (~3.5 GB).
-#   2. Dev installs that want local  -- run
+#                                      into the portable .exe (~3.5 GB,
+#                                      CUDA torch + bundled weights).
+#   2. ``build-standard.bat``        -- installs CPU-only torch first
+#                                      (``--index-url .../whl/cpu``), then
+#                                      this file, producing the ~400 MB
+#                                      standard .exe that downloads the
+#                                      weights on first use.
+#   3. Dev installs that want local  -- run
 #      Whisper + Demucs on the       ``python -m pip install -r
 #      command line.                   requirements-audio.txt``
 #                                      next to the existing
@@ -20,9 +26,12 @@
 # Who does NOT install this file?
 # -------------------------------
 #   * ``build-lite.bat`` -- the lite .exe is intentionally
-#     audio-free; users who tick "Use audio analysis" in the lite
-#     GUI get a clean ``LyricsFailure`` telling them to grab the
-#     portable build instead.  See
+#     audio-free; it also pins the audio stack out of the bundle with
+#     ``--exclude-module`` so it stays ~50 MB even in a shared env
+#     where torch / demucs are already installed.  Users who tick
+#     "Use audio analysis" in the lite GUI get a clean
+#     ``LyricsFailure`` telling them to grab the standard or portable
+#     build instead.  See
 #     ``lyricsfag_lib.audio_analysis.FasterWhisperAnalyzer.get``
 #     for the frozen-build branch of that error.
 
