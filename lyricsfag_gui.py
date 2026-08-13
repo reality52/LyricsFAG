@@ -273,7 +273,7 @@ def _count_files(root: Path, recursive: bool) -> int:
         return 1
     extensions = (
         ".flac", ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".oga",
-        ".opus", ".wma", ".wav", ".ape", ".wv", ".tak",
+        ".opus", ".wma", ".wav", ".ape", ".wv", ".tak", ".dsf",
     )
     n = 0
     if recursive:

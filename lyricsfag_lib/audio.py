@@ -31,7 +31,7 @@ except ImportError as _exc:  # pragma: no cover - import-time guard
 # dispatch internally, so this list is just for "is this likely an audio file".
 SUPPORTED_EXTENSIONS: tuple[str, ...] = (
     ".flac", ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".oga", ".opus",
-    ".wma", ".wav", ".ape", ".wv", ".tak",
+    ".wma", ".wav", ".ape", ".wv", ".tak", ".dsf",
 )
 
 
