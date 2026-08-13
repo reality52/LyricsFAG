@@ -12,7 +12,7 @@ lyricsgenius>=3.0
 # the local audio-analysis chain (LRCLIB + Genius only).
 # ``build-standard.bat`` installs it AFTER CPU-only torch, so the
 # ``standard`` .exe bundles faster-whisper + demucs + scipy + CPU
-# torch (~400 MB) and downloads the model weights on first use.
+# torch (~300 MB) and downloads the model weights on first use.
 # ``build-portable.bat`` also installs it, so the ``portable`` .exe
 # bundles CUDA torch + demucs + faster-whisper + scipy in addition to
 # the pre-seeded model weights and lands at ~3.5 GB on disk.

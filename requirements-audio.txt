@@ -14,7 +14,7 @@
 #                                      CUDA torch + bundled weights).
 #   2. ``build-standard.bat``        -- installs CPU-only torch first
 #                                      (``--index-url .../whl/cpu``), then
-#                                      this file, producing the ~400 MB
+#                                      this file, producing the ~300 MB
 #                                      standard .exe that downloads the
 #                                      weights on first use.
 #   3. Dev installs that want local  -- run

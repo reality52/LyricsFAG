@@ -63,7 +63,7 @@ Read in another language: [Русский (`README.ru.md`)](README.ru.md).
   cleanly, as are wrong-song auto-corrects that share one keyword
   with your query. *(New in v1.2.0.)*
 - **Three PyInstaller builds, one binary each.** A slim `~50 MB` `lite`
-  `.exe` (LRCLIB + Genius only, no local audio analysis), a `~400 MB`
+  `.exe` (LRCLIB + Genius only, no local audio analysis), a `~300 MB`
   `standard` `.exe` (full audio stack on CPU-only torch; whisper +
   demucs weights download on first use), and a `~4 GB` `portable`
   `.exe` that bundles CUDA `torch` + `demucs` + `faster-whisper` +
@@ -110,7 +110,7 @@ Read in another language: [Русский (`README.ru.md`)](README.ru.md).
    ```bat
    build.bat                REM builds ALL three variants into dist\ (one .exe each)
    build.bat lite           REM only LyricsFAG-Lite.exe      (~50 MB; LRCLIB+Genius only, no audio analysis)
-   build.bat standard       REM only LyricsFAG-Standard.exe  (~400 MB; CPU-only; downloads models on first audio-analysis use)
+   build.bat standard       REM only LyricsFAG-Standard.exe  (~300 MB; CPU-only; downloads models on first audio-analysis use)
    build.bat portable       REM only LyricsFAG-Portable.exe  (~4 GB; fully offline; bakes in whisper-small + htdemucs_ft)
    ```
 
@@ -479,10 +479,10 @@ variants. Each variant produces **one dual-mode `.exe`** into the
 | Variant      | Output binary                 | Footprint   | Audio analysis                          | Network on first run |
 |--------------|-------------------------------|-------------|-----------------------------------------|----------------------|
 | **lite**     | `dist\LyricsFAG-Lite.exe`      | **~50 MB**  | **Not supported** (LRCLIB + Genius only)| No  -- audio analysis is unavailable (lite users get a `LyricsFailure` hint pointing at the standard/portable build) |
-| **standard** | `dist\LyricsFAG-Standard.exe`  | **~400 MB** | Full Whisper (default `base`) + Demucs (`htdemucs_ft`), CPU-only | Yes -- whisper + demucs weights download on first `--use-audio-analysis` use |
+| **standard** | `dist\LyricsFAG-Standard.exe`  | **~300 MB** | Full Whisper (default `base`) + Demucs (`htdemucs_ft`), CPU-only | Yes -- whisper + demucs weights download on first `--use-audio-analysis` use |
 | **portable** | `dist\LyricsFAG-Portable.exe`  | **~4 GB**   | Full Whisper (default `small`) + Demucs (`htdemucs_ft`) + CUDA + bundled weights | No  -- fully offline once the helper scripts below pre-seed `models\whisper-small\` and `models\demucs\` |
 
-> **Why is lite ~50 MB, standard ~400 MB, but portable ~4 GB?**
+> **Why is lite ~50 MB, standard ~300 MB, but portable ~4 GB?**
 > `demucs` 4.x pulls in `torch` transitively, and the default PyPI
 > `torch` is the CUDA build (~3.8 GB of cuBLAS/CUDA/cuDNN DLLs on
 > Windows). PyInstaller `--onefile` bundles the whole Python
@@ -490,7 +490,7 @@ variants. Each variant produces **one dual-mode `.exe`** into the
 > cost plus the bundled `whisper-small` weights (~500 MB) plus
 > `htdemucs_ft` (~84 MB) = ~4 GB. `standard` installs CPU-only
 > `torch` from `https://download.pytorch.org/whl/cpu` and does not
-> bundle any weights, so it stays ~400 MB and downloads the models on
+> bundle any weights, so it stays ~300 MB and downloads the models on
 > first use. `lite` skips the audio stack entirely and pins it out of
 > the bundle with `--exclude-module`. See `requirements.txt` and
 > `requirements-audio.txt` for the split.
@@ -591,7 +591,7 @@ You'll get an end-of-build summary along the lines of::
   dist\LyricsFAG-Lite.exe       (dual-mode, ~50 MB; LRCLIB+Genius only)
     CLI:    dist\LyricsFAG-Lite.exe "C:\Music\Library"
     GUI:    Double-click in Explorer.  Same .exe -- _wants_gui() auto-dispatches.
-  dist\LyricsFAG-Standard.exe   (dual-mode, ~400 MB; CPU-only; downloads models on first use)
+  dist\LyricsFAG-Standard.exe   (dual-mode, ~300 MB; CPU-only; downloads models on first use)
     CLI:    dist\LyricsFAG-Standard.exe "C:\Music\Library"
     GUI:    Double-click in Explorer.  Same .exe -- _wants_gui() auto-dispatches.
   dist\LyricsFAG-Portable.exe   (dual-mode, ~4 GB; fully offline; seeded small whisper + htdemucs_ft)
@@ -642,7 +642,7 @@ LyricsFAG/
 ├── requirements-audio.txt   # optional Whisper + Demucs + torch
 ├── build.bat                # orchestrator: lite / standard / portable / all
 ├── build-lite.bat           # single ~50 MB .exe (LRCLIB+Genius only)
-├── build-standard.bat       # single ~400 MB .exe (CPU-only; downloads models on first use)
+├── build-standard.bat       # single ~300 MB .exe (CPU-only; downloads models on first use)
 ├── build-portable.bat       # single ~4 GB .exe (weights bundled in)
 ├── scripts/
 │   ├── download_whisper_model.py    # HF-mirror Range-resume downloader (Whisper)

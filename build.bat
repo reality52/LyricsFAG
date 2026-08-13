@@ -6,7 +6,7 @@ REM   * lite     -- ~50 MB single dual-mode .exe (LRCLIB + Genius
 REM                 only; NO local audio analysis).  Entry point
 REM                 lyricsfag.py auto-dispatches to GUI when launched
 REM                 without argv, CLI otherwise.
-REM   * standard -- ~400 MB single dual-mode .exe with the full audio
+REM   * standard -- ~300 MB single dual-mode .exe with the full audio
 REM                 stack on CPU-ONLY torch (faster-whisper + demucs +
 REM                 scipy) but NO bundled weights -- whisper + demucs
 REM                 download on first --use-audio-analysis use.
@@ -18,7 +18,7 @@ REM
 REM Usage:
 REM     build.bat                -- build ALL variants (default; same as `all`)
 REM     build.bat lite           -- only LyricsFAG-Lite.exe (~50 MB)
-REM     build.bat standard       -- only LyricsFAG-Standard.exe (~400 MB)
+REM     build.bat standard       -- only LyricsFAG-Standard.exe (~300 MB)
 REM     build.bat portable       -- only LyricsFAG-Portable.exe (~3.5 GB)
 REM     build.bat all            -- all three variants, sequentially
 REM
@@ -130,7 +130,7 @@ if /i "%TARGET%"=="all" (
     echo     CLI:    dist\LyricsFAG-Lite.exe "C:\Music\Library"
     echo     GUI:    Double-click in Explorer.  Same .exe -- _wants_gui() auto-dispatches.
     echo.
-    echo   dist\LyricsFAG-Standard.exe    ^(dual-mode, ~400 MB, CPU-only; downloads models on first use^)
+    echo   dist\LyricsFAG-Standard.exe    ^(dual-mode, ~300 MB, CPU-only; downloads models on first use^)
     echo     CLI:    dist\LyricsFAG-Standard.exe "C:\Music\Library"
     echo     GUI:    Double-click in Explorer.  Same .exe -- _wants_gui() auto-dispatches.
     echo.
@@ -142,7 +142,7 @@ if /i "%TARGET%"=="all" (
     echo     CLI:    dist\LyricsFAG-Portable.exe "C:\Music\Library"
     echo     GUI:    Double-click in Explorer.  Same .exe ^(--gui=1^).
 ) else if /i "%TARGET%"=="standard" (
-    echo   dist\LyricsFAG-Standard.exe    ^(dual-mode, ~400 MB, CPU-only; downloads models on first use^)
+    echo   dist\LyricsFAG-Standard.exe    ^(dual-mode, ~300 MB, CPU-only; downloads models on first use^)
     echo     CLI:    dist\LyricsFAG-Standard.exe "C:\Music\Library"
     echo     GUI:    Double-click in Explorer.  Same .exe ^(--gui=1^).
 ) else (
