@@ -5,8 +5,8 @@ LRC reference (extended/LRC-compatible):
     [ar:Artist]
     [al:Album]
     [length:03:21]
-    [00:12.34]First line of lyrics
-    [00:15.67]Second line
+    [00:12.345]First line of lyrics
+    [00:15.670]Second line
 
 Unsynced lyrics are written with a `length:` header but no timestamps in the
 body, which renders correctly in foobar2000, AIMP, PowerAmp, MusicBee, and
@@ -65,19 +65,19 @@ def format_duration(seconds: float) -> str:
 
 
 def format_timestamp_ms(ms: int) -> str:
-    """Format an integer millisecond timestamp as ``mm:ss.cc`` (LRC body).
+    """Format an integer millisecond timestamp as ``mm:ss.mmm`` (LRC body).
 
-    Centiseconds (2 digits after the dot) is the most portable LRC precision:
-    foobar2000, AIMP, MusicBee, foobar2000 mobile, Vanilla, and Musicolet all
-    accept it.  Anything finer (milliseconds, frames) is ignored by older
-    players and rounds away the granularity we actually need for lyrics.
+    Milliseconds (3 digits after the dot) is the precision some strict
+    LRC implementations require (e.g. AIMP plugin builds that only match
+    ``[mm:ss.mmm]``); the permissive ``[mm:ss.ff]`` centisecond form is
+    still accepted on input by :data:`_TIMESTAMP_RE`, so files written
+    here and re-parsed by :func:`split_synced_text` round-trip cleanly.
     """
     if ms < 0:
         ms = 0
-    cs = ms // 10
-    m, cs = divmod(cs, 6000)  # 6000 centiseconds per minute
-    s, cs = divmod(cs, 100)
-    return f"{m:02d}:{s:02d}.{cs:02d}"
+    m, rem = divmod(ms, 60000)  # 60000 ms per minute
+    s, rem = divmod(rem, 1000)
+    return f"{m:02d}:{s:02d}.{rem:03d}"
 
 
 def write_lrc(
@@ -193,9 +193,11 @@ def extract_plain_lyrics(doc: "LRCDocument") -> str:
 def split_synced_text(lrc_text: str) -> list[tuple[str, str]]:
     """Parse raw LRC text into [(timestamp_str, lyric_text), ...].
 
-    Returns timestamps in ``mm:ss`` form (the fractional part is dropped to
-    keep things compatible with the simplest LRC parsers; centiseconds are
-    preserved by the source string itself).
+    Timestamps are normalised to ``mm:ss.mmm`` (milliseconds) so every
+    synced line written from here carries the fraction some strict LRC
+    implementations require.  ``mm:ss``, ``mm:ss.f``, ``mm:ss.ff`` and
+    ``mm:ss.fff`` inputs all round-trip through here (``.34`` is read
+    as centiseconds, ``.340`` as milliseconds).
     """
     out: list[tuple[str, str]] = []
     for raw in lrc_text.splitlines():
@@ -205,8 +207,11 @@ def split_synced_text(lrc_text: str) -> list[tuple[str, str]]:
         m = _TIMESTAMP_RE.match(line)
         if not m:
             continue
-        mm, ss, _frac = m.groups()
-        ts = f"{int(mm):02d}:{int(ss):02d}"
+        mm, ss, frac = m.groups()
+        # Fraction digits are position-encoded: 1 digit = tenths,
+        # 2 = centiseconds, 3 = milliseconds (the classic LRC form).
+        ms = int(frac) * 10 ** (3 - len(frac)) if frac else 0
+        ts = format_timestamp_ms(int(mm) * 60_000 + int(ss) * 1000 + ms)
         text = line[m.end():].strip()
         out.append((ts, text))
     out.sort(key=lambda pair: pair[0])
