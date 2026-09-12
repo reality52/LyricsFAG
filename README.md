@@ -214,8 +214,9 @@ options:
   --genius-token TOKEN       Genius API token (or set GENIUS_ACCESS_TOKEN).
   --use-audio-analysis       Add local faster-whisper as a 3rd fallback.
   --audio-model {tiny|base|small|medium|large-v3|turbo}
-                             Whisper model size. Default: base (~150 MB).
-                             'turbo' = large-v3 quality at ~8x the speed (~810 MB).
+                             Whisper model size. Default: turbo (large-v3
+                             quality at ~8x the speed, ~1.6 GB). 'base'
+                             (~150 MB) is the low-footprint fallback.
   --audio-model-path PATH    Local directory with the model files.
   --device {auto|cuda|cpu}   Compute device for faster-whisper (+ demucs).
                              Default: auto (CUDA if available, else CPU).
@@ -383,6 +384,15 @@ Model sizes (CPU-laptop-friendly):
 | `large-v3` | ~3 GB  | < realtime                | Best accuracy; GPU strongly recommended.         |
 
 ### What ends up on disk
+
+Every Whisper size the tool downloads **at runtime** (a plain size id
+picked in the GUI / `--audio-model`) lands in the project-local
+HuggingFace cache `models/hf-cache/` next to the script -- not in your
+user profile.  An explicit `HF_HUB_CACHE` / `HF_HOME` in your
+environment always wins over this redirect.  Weights pre-seeded with
+`scripts/download_whisper_model.py --size <size>` go to
+`models/whisper-<size>/` (the offline path the analyzer auto-discovers
+first):
 
 `python scripts/download_whisper_model.py --size base` writes into
 `models/whisper-base/` adjacent to the project (the path the analyzer

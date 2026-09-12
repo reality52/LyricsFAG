@@ -262,7 +262,7 @@ class JobConfig:
     # with the rest of dry-run semantics -- a dry run reads but never
     # writes).
     embed_in_tags: bool = False
-    audio_model: str = "base"
+    audio_model: str = "turbo"
     audio_model_path: Optional[Path] = None
     device: str = "auto"           # 'auto' / 'cuda' / 'cpu'
 
@@ -626,7 +626,7 @@ class LyricsFAGApp(tk.Tk):
         self.audio_model_label.grid(
             row=0, column=0, sticky="w", padx=(0, 6)
         )
-        self.audio_model_var = tk.StringVar(value="base")
+        self.audio_model_var = tk.StringVar(value="turbo")
         self.audio_model_combo = ttk.Combobox(
             audio_row,
             textvariable=self.audio_model_var,
@@ -831,9 +831,9 @@ class LyricsFAGApp(tk.Tk):
             ),
             (
                 getattr(self, "audio_model_combo", None),
-                "tiny/base/small/medium: classic ladder.\n"
-                "turbo (~810 MB): large-v3 quality at ~8x the speed.\n"
-                "base (~150 MB) is the sensible default.\n"
+                "Default: turbo (~1.6 GB) -- large-v3 quality at\n"
+                "~8x the speed.  base (~150 MB) is the low-footprint\n"
+                "fallback; tiny/small/medium fill the classic ladder;\n"
                 "large-v3 (~3 GB) needs a GPU for sane speed.",
             ),
             (

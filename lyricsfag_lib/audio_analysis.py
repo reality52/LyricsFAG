@@ -77,7 +77,7 @@ from ._torch_compat import ensure_torch_load_patched
 # Recognised Whisper model ids (passed to ``WhisperModel(model_size_or_path=...)``).
 # ``turbo`` is faster-whisper's alias for ``large-v3-turbo``
 # (``mobiuslabsgmbh/faster-whisper-large-v3-turbo``): large-v3-grade
-# accuracy at roughly 8x the decode speed, ~810 MB.  Requires
+# accuracy at roughly 8x the decode speed, ~1.6 GB.  Requires
 # faster-whisper >= 1.0.3 (the alias landed in ``faster_whisper.utils._MODELS``
 # then); on older installs the loader raises and the failure surfaces as a
 # clean ``LyricsFailure`` -- no hard crash.
@@ -98,9 +98,10 @@ _WHISPER_DOWNLOAD_HINTS_MB: dict[str, int] = {
     "small": 500,
     "medium": 1500,
     "large-v3": 3000,
-    # large-v3-turbo ct2 conversion (mobiuslabsgmbh); ~4 offset layers
-    # stripped from large-v3 -> ~810 MB on the HuggingFace CDN.
-    "turbo": 810,
+    # large-v3-turbo ct2 conversion (mobiuslabsgmbh): the fp16 model.bin
+    # measures ~1.6 GB on the HuggingFace CDN (the ~810 MB figure floated
+    # for the CACHED WhisPER-weights variant was wrong).
+    "turbo": 1600,
 }
 
 # Approximate download sizes (in MB) for the Demucs models we ship out
@@ -121,7 +122,7 @@ _DEMUCS_DOWNLOAD_HINTS_MB: dict[str, int] = {
 
 def planned_first_run_download(
     *,
-    audio_model: str = "base",
+    audio_model: str = "turbo",
     audio_model_path: Optional[Path] = None,
     enable_demucs: bool = True,
     demucs_model: Optional[str] = None,
@@ -164,7 +165,7 @@ def planned_first_run_download(
 
 def warn_first_run_aggregate(
     *,
-    audio_model: str = "base",
+    audio_model: str = "turbo",
     audio_model_path: Optional[Path] = None,
     enable_demucs: bool = True,
 ) -> tuple[bool, bool, int]:
@@ -1041,7 +1042,7 @@ class FasterWhisperAnalyzer(AudioAnalyzer):
     def __init__(
         self,
         *,
-        model_size: str = "base",
+        model_size: str = "turbo",
         model_path: Optional[Path] = None,
         device: str = "auto",
         compute_type: Optional[str] = None,
@@ -1415,7 +1416,7 @@ class FakeAnalyzer(AudioAnalyzer):
 
 def describe_models_layout(
     *,
-    audio_model: str = "base",
+    audio_model: str = "turbo",
     audio_model_path: Optional[Path] = None,
 ) -> tuple[Optional[Path], Path]:
     """Return ``(whisper_repo_or_none, demucs_repo)`` so callers can announce the path layout.

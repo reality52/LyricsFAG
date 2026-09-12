@@ -192,12 +192,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--audio-model",
         choices=_WHISPER_MODELS,
-        default="base",
+        default="turbo",
         help=(
             "faster-whisper model size used by --use-audio-analysis. "
-            "Default: base (~150 MB, balanced). 'turbo' is large-v3 "
-            "quality at ~8x the speed (~810 MB, needs faster-whisper "
-            ">= 1.0.3)."
+            "Default: turbo (large-v3 quality at ~8x the speed, ~1.6 GB; "
+            "needs faster-whisper >= 1.0.3). 'base' (~150 MB) is the "
+            "low-footprint fallback for slow machines."
         ),
     )
     p.add_argument(

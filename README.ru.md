@@ -211,8 +211,10 @@ options:
   --genius-token TOKEN       Токен Genius API (или задайте GENIUS_ACCESS_TOKEN).
   --use-audio-analysis       Включить локальный faster-whisper как 3-й фолбэк.
   --audio-model {tiny|base|small|medium|large-v3|turbo}
-                             Размер модели Whisper. По умолчанию: base (~150 MB).
-                             'turbo' = качество large-v3 при ~8x скорости (~810 MB).
+                             Размер модели Whisper. По умолчанию: turbo
+                             (качество large-v3 при ~8x скорости, ~1.6 GB).
+                             'base' (~150 MB) — вариант с меньшим расходом
+                             памяти/диска.
   --audio-model-path PATH    Локальная папка с файлами модели.
   --device {auto|cuda|cpu}   Вычислительное устройство для faster-whisper (+ demucs).
                              По умолчанию: auto (CUDA если есть, иначе CPU).
@@ -360,13 +362,20 @@ python lyricsfag.py "C:\Music\Library" --use-audio-analysis --audio-model base
 | `base`     | ~150 MB | ~3-10x                     | **По умолчанию**; сбалансированный выбор для большинства музыки. |
 | `small`    | ~500 MB | ~1-3x                      | Чище таймкоды LRC; ощутимо медленнее.                  |
 | `medium`   | ~1.5 GB | < realtime                 | Максимальная точность; серьёзная нагрузка на CPU+RAM.  |
-| `large-v3` | ~3 GB   | < realtime                 | Лучшая точность; настоятельно рекомендуется GPU.      |
+| `large-v3` | ~3 GB   | < realtime                 | Лучшая точность; настоятельно рекомендуется GPU.      |### Что оказывается на диске
 
-### Что оказывается на диске
+Все размеры Whisper, которые инструмент скачивает **сам во время
+работы** (обычный id модели, выбранный в GUI / `--audio-model`),
+попадают в локальный кэш HuggingFace `models/hf-cache/` рядом со
+скриптом — а не в профиль пользователя.  Явно заданный `HF_HUB_CACHE` /
+`HF_HOME` в окружении всегда имеет приоритет над этим перенаправлением.  Веса,
+предзагруженные через `scripts/download_whisper_model.py --size <size>`,
+кладутся в `models/whisper-<size>/` (офлайн-путь, который анализатор
+проверяет первым):
 
-`python scripts/download_whisper_model.py --size base` записывает
-файлы в `models/whisper-base/` рядом с проектом (путь, который
-анализатор находит автоматически):
+`python scripts/download_whisper_model.py --size base` записывает файлы в
+`models/whisper-base/` рядом с проектом (путь, который анализатор
+находит автоматически):
 
 ```
 models/whisper-base/
