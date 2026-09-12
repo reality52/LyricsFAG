@@ -213,8 +213,9 @@ options:
                              'audio' goes straight to local transcription.
   --genius-token TOKEN       Genius API token (or set GENIUS_ACCESS_TOKEN).
   --use-audio-analysis       Add local faster-whisper as a 3rd fallback.
-  --audio-model {tiny|base|small|medium|large-v3}
+  --audio-model {tiny|base|small|medium|large-v3|turbo}
                              Whisper model size. Default: base (~150 MB).
+                             'turbo' = large-v3 quality at ~8x the speed (~810 MB).
   --audio-model-path PATH    Local directory with the model files.
   --device {auto|cuda|cpu}   Compute device for faster-whisper (+ demucs).
                              Default: auto (CUDA if available, else CPU).

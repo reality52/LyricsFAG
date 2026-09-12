@@ -104,6 +104,18 @@ if exist models\whisper-small (
         echo   Get it from https://huggingface.co/Systran/faster-whisper-small (484 MB).
         set "WHISPER_ARGS=--collect-all faster_whisper"
     )
+) else if exist models\whisper-turbo (
+    if exist models\whisper-turbo\model.bin (
+        echo Bundling models\whisper-turbo\ into the .exe (~810 MB; large-v3 quality at ~8x the speed).
+        set "WHISPER_ARGS=--add-data models\whisper-turbo;models\whisper-turbo --collect-all faster_whisper"
+    ) else (
+        echo.
+        echo === WARNING: models\whisper-turbo\ exists but model.bin is missing ===
+        echo   The bundled .exe will require users to run
+        echo   `python scripts\download_whisper_model.py --size turbo --output-dir models\whisper-turbo`
+        echo   on the target machine BEFORE --use-audio-analysis works.
+        set "WHISPER_ARGS=--collect-all faster_whisper"
+    )
 ) else if exist models\whisper-base (
     if exist models\whisper-base\model.bin (
         echo Bundling models\whisper-base\ into the .exe (~150 MB; backward-compat).

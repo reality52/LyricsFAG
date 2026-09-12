@@ -39,7 +39,10 @@
 # install and surfaces a LyricsFailure.  The download script in
 # scripts/download_whisper_model.py fetches the matching checkpoint for
 # the default "base" size on first use.
-faster-whisper>=1.0
+# >= 1.0.3 floor: the 'turbo' alias (large-v3-turbo) requires the
+# faster_whisper.utils._MODELS entry added in 1.0.3; older installs
+# would fail the WhisperModel load for that size.
+faster-whisper>=1.0.3
 
 # Optional vocal-isolation pre-stage.  Pipeline falls back to raw audio
 # when demucs isn't importable.  Demucs 4.x pulls in ``torch``

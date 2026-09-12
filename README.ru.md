@@ -210,8 +210,9 @@ options:
                              'audio' сразу переходит к локальной транскрипции.
   --genius-token TOKEN       Токен Genius API (или задайте GENIUS_ACCESS_TOKEN).
   --use-audio-analysis       Включить локальный faster-whisper как 3-й фолбэк.
-  --audio-model {tiny|base|small|medium|large-v3}
+  --audio-model {tiny|base|small|medium|large-v3|turbo}
                              Размер модели Whisper. По умолчанию: base (~150 MB).
+                             'turbo' = качество large-v3 при ~8x скорости (~810 MB).
   --audio-model-path PATH    Локальная папка с файлами модели.
   --device {auto|cuda|cpu}   Вычислительное устройство для faster-whisper (+ demucs).
                              По умолчанию: auto (CUDA если есть, иначе CPU).

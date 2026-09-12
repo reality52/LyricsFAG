@@ -831,9 +831,10 @@ class LyricsFAGApp(tk.Tk):
             ),
             (
                 getattr(self, "audio_model_combo", None),
-                "Larger = slower but more accurate.\n"
+                "tiny/base/small/medium: classic ladder.\n"
+                "turbo (~810 MB): large-v3 quality at ~8x the speed.\n"
                 "base (~150 MB) is the sensible default.\n"
-                "large-v3 needs ~3 GB and a GPU.",
+                "large-v3 (~3 GB) needs a GPU for sane speed.",
             ),
             (
                 getattr(self, "device_combo", None),

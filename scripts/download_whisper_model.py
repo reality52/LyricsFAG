@@ -61,6 +61,8 @@ REPO_ID_FOR_SIZE = {
     "small":    "Systran/faster-whisper-small",
     "medium":   "Systran/faster-whisper-medium",
     "large-v3": "Systran/faster-whisper-large-v3",
+    # large-v3-turbo: large-v3 accuracy at ~8x the speed, ~810 MB.
+    "turbo":    "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
 }
 
 # Default mirror that serves `resolve/main/...` files directly (i.e. without

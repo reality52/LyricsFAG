@@ -75,7 +75,15 @@ from ._torch_compat import ensure_torch_load_patched
 
 
 # Recognised Whisper model ids (passed to ``WhisperModel(model_size_or_path=...)``).
-SUPPORTED_MODELS: tuple[str, ...] = ("tiny", "base", "small", "medium", "large-v3")
+# ``turbo`` is faster-whisper's alias for ``large-v3-turbo``
+# (``mobiuslabsgmbh/faster-whisper-large-v3-turbo``): large-v3-grade
+# accuracy at roughly 8x the decode speed, ~810 MB.  Requires
+# faster-whisper >= 1.0.3 (the alias landed in ``faster_whisper.utils._MODELS``
+# then); on older installs the loader raises and the failure surfaces as a
+# clean ``LyricsFailure`` -- no hard crash.
+SUPPORTED_MODELS: tuple[str, ...] = (
+    "tiny", "base", "small", "medium", "large-v3", "turbo",
+)
 
 # Approximate download sizes (in MB) for the Whisper models in
 # :data:`SUPPORTED_MODELS`.  Used to warn the user before the first run
@@ -90,6 +98,9 @@ _WHISPER_DOWNLOAD_HINTS_MB: dict[str, int] = {
     "small": 500,
     "medium": 1500,
     "large-v3": 3000,
+    # large-v3-turbo ct2 conversion (mobiuslabsgmbh); ~4 offset layers
+    # stripped from large-v3 -> ~810 MB on the HuggingFace CDN.
+    "turbo": 810,
 }
 
 # Approximate download sizes (in MB) for the Demucs models we ship out
@@ -236,6 +247,7 @@ _HALLUCINATION_BLOCKLIST = frozenset({
 # been re-seeded doesn't lose audio-analysis on the very first run.
 _BUNDLED_MODEL_DIRS: tuple[Path, ...] = (
     Path("models") / "whisper-small",
+    Path("models") / "whisper-turbo",
     Path("models") / "whisper-base",
 )
 
@@ -346,28 +358,84 @@ def missing_audio_hint(pkg: str) -> str:
 def _resolve_model_path(model_id: str, model_path: Optional[Path]) -> Optional[Path]:
     """Return the absolute path to use for ``WhisperModel(..., local_files_only=True)``.
 
-    Priority: explicit ``model_path`` -> bundled ``models/whisper-small``
-    -> bundled ``models/whisper-base`` (backward compat) -> ``None``
-    (callers fall through to the HuggingFace cache).
+    Priority:
 
-    The bundled-directory resolution walks :data:`_BUNDLED_MODEL_DIRS`
-    in priority order and returns the FIRST that exists.  ``model_id``
-    is informational only -- when a bundled directory is found we hand
-    that whole directory to faster-whisper, which infers the size from
-    the directory name (``whisper-small`` / ``whisper-base``) at load
-    time.  Letting the caller override via ``--audio-model-path
-    /path/to/any/size`` still wins over the bundled check (see the
-    ``is not None`` guard above).
+    1. explicit ``model_path`` (``--audio-model-path`` / GUI "Model path")
+       -- always wins;
+    2. **exact-size match** ``models/whisper-<model_id>/`` next to the
+       script (or inside the PyInstaller bundle) -- the offline path for
+       the size the user actually asked for;
+    3. ``None`` -- callers fall through to the HuggingFace cache for
+       ``model_id`` (auto-download on first use).
+
+    Size-aware resolution (v1.2.2 fix): the pre-1.2.2 resolver ignored
+    ``model_id`` entirely and returned the FIRST existing bundled
+    directory, so a leftover ``models/whisper-base/`` silently overrode
+    a user-picked ``medium``/``small``/... selection -- the log line
+    ``Audio fallback: model=whisper-base`` despite the GUI dropdown
+    saying ``medium``.  Now the bundled dir is only used when its size
+    MATCHES the request.
+
+    The one exception is the **frozen portable .exe**: its whole point
+    is offline-first operation, so when the requested size isn't the
+    bundled one we substitute the bundled directory WITH a loud
+    WARNING (never silently) instead of failing on a download the
+    user may have no network for.  Dev runs always honour the request
+    (the HuggingFace cache/download path in
+    :meth:`FasterWhisperAnalyzer._ensure_model` takes over).
     """
     if model_path is not None:
         return Path(model_path).expanduser().resolve()
 
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+
+    # 1. Exact-size bundled directory wins: offline AND the model the
+    #    user actually picked.
+    exact = base / "models" / f"whisper-{model_id}"
+    if exact.exists():
+        return exact
+
+    # 2. Non-matching bundled dir: substitute ONLY in a frozen exe
+    #    (offline-first contract, loudly warned); dev runs fall through
+    #    to the HuggingFace cache so the requested size is honoured.
     for rel in _BUNDLED_MODEL_DIRS:
         candidate = base / rel
         if candidate.exists():
-            return candidate
+            if getattr(sys, "frozen", False):
+                _warn_bundled_substitution_once(candidate, model_id)
+                return candidate
+            LOG.info(
+                "Bundled %s exists but model '%s' was requested; "
+                "using the HuggingFace cache for '%s' (downloads on "
+                "first use if not cached).",
+                candidate, model_id, model_id,
+            )
+            return None
     return None
+
+
+_WARNED_BUNDLED_SUBSTITUTIONS: set[tuple[str, str]] = set()
+
+
+def _warn_bundled_substitution_once(candidate: Path, model_id: str) -> None:
+    """Log the frozen-exe bundled-size substitution once per (dir, size) pair.
+
+    :func:`_resolve_model_path` runs both at GUI/CLI startup (layout
+    description) and at analyzer construction; without the dedupe a
+    portable user picking a non-bundled size would see the same
+    WARNING twice per run.
+    """
+    key = (str(candidate), model_id)
+    if key in _WARNED_BUNDLED_SUBSTITUTIONS:
+        return
+    _WARNED_BUNDLED_SUBSTITUTIONS.add(key)
+    LOG.warning(
+        "Whisper model '%s' is not bundled in this .exe; substituting the "
+        "bundled %s to stay offline. Pick the bundled size in the "
+        "Whisper model dropdown (or pass --audio-model-path) to silence "
+        "this warning.",
+        model_id, candidate,
+    )
 
 
 def _resolve_demucs_repo() -> Path:
