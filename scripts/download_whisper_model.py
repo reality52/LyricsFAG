@@ -75,6 +75,35 @@ HF_API = "https://huggingface.co/api/models/{repo_id}"
 DEFAULT_OUTPUT_DIR = "models/whisper-small"
 DEFAULT_SIZE = "small"
 
+# Per-size default output dirs.  Without --output-dir the script now
+# drops each size into models/whisper-<size>/ (the layout
+# ``lyricsfag_lib.audio_analysis._BUNDLED_MODEL_DIRS`` and the portable
+# build already expect), instead of always overwriting
+# models/whisper-small regardless of --size.
+OUTPUT_DIR_FOR_SIZE = {
+    size: f"models/whisper-{size}" for size in REPO_ID_FOR_SIZE
+}
+
+# Files requested per size.  The classic Systran repos ship
+# ``vocabulary.txt``; the community ct2 conversions (large-v3-turbo,
+# distil-*) ship ``vocabulary.json`` + ``preprocessor_config.json``
+# instead.  ``resolve_files()`` intersects the request with what the
+# repo actually contains, so a conservative superset per size is safe.
+EXPECTED_FILES_FOR_SIZE: dict[str, tuple[str, ...]] = {
+    "tiny": ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"),
+    "base": ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"),
+    "small": ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"),
+    "medium": ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"),
+    "large-v3": ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"),
+    "turbo": (
+        "config.json",
+        "model.bin",
+        "tokenizer.json",
+        "vocabulary.json",
+        "preprocessor_config.json",
+    ),
+}
+
 EXPECTED_FILES = (
     "config.json",
     "model.bin",
@@ -333,8 +362,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument(
         "--output-dir",
-        default=DEFAULT_OUTPUT_DIR,
-        help=f"Where to place the files (default: {DEFAULT_OUTPUT_DIR}).",
+        default=None,
+        help=(
+            "Where to place the files (default: models/whisper-<size> for "
+            "the chosen --size, e.g. models/whisper-turbo)."
+        ),
     )
     p.add_argument(
         "--mirror",
@@ -348,8 +380,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--files",
         nargs="*",
-        default=list(EXPECTED_FILES),
-        help="Specific filenames to download (default: known faster-whisper files).",
+        default=None,
+        help=(
+            "Specific filenames to download (default: the size-appropriate "
+            "file list -- turbo/distil repos ship vocabulary.json + "
+            "preprocessor_config.json instead of vocabulary.txt)."
+        ),
     )
     p.add_argument(
         "--force",
@@ -364,7 +400,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     repo_id = REPO_ID_FOR_SIZE[args.size]
-    out_dir = Path(args.output_dir).resolve()
+    out_dir = Path(args.output_dir if args.output_dir else OUTPUT_DIR_FOR_SIZE[args.size]).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"Repo:    {repo_id}")
@@ -372,7 +408,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Output:  {out_dir}")
     print()
 
-    files = resolve_files(repo_id, args.files)
+    want = args.files if args.files else list(EXPECTED_FILES_FOR_SIZE.get(args.size, EXPECTED_FILES))
+    files = resolve_files(repo_id, want)
     if not files:
         print("  [error] No files to download; aborting.", file=sys.stderr)
         return 2

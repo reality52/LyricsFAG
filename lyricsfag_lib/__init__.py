@@ -11,3 +11,16 @@ update this BEFORE bumping the corresponding subsection in
 """
 
 __version__ = "0.9b"
+
+# ---- HuggingFace cache redirect (must run before huggingface_hub) ------
+# faster-whisper downloads plain model-size ids ("base", "turbo", ...)
+# through huggingface_hub, whose cache defaults to the user profile.
+# Point it at ``models/hf-cache`` next to the script so runtime model
+# downloads land inside the project tree (maintainer request), unless
+# the user already manages HF_HUB_CACHE/HF_HOME explicitly.  The env
+# var is read by huggingface_hub at ITS import time, so this has to
+# happen before anything imports faster_whisper -- both entry points
+# import this package first, which makes it the earliest safe hook.
+from ._hf_cache import apply_hf_cache_redirect as _apply_hf_cache_redirect
+
+_apply_hf_cache_redirect()

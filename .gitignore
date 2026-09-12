@@ -16,6 +16,10 @@ dist/
 
 # Heavy model weights (README documents fetching via scripts/) --------------
 /models/whisper-base/
+/models/whisper-turbo/
+/models/whisper-small/
+/models/whisper-*/
+/models/hf-cache/
 /models/demucs/*
 
 # Bundle demucs README so first-time users still see how to seed weights.
