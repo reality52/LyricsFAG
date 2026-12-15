@@ -369,8 +369,8 @@ def _resolve_model_path(model_id: str, model_path: Optional[Path]) -> Optional[P
     3. ``None`` -- callers fall through to the HuggingFace cache for
        ``model_id`` (auto-download on first use).
 
-    Size-aware resolution (v1.2.2 fix): the pre-1.2.2 resolver ignored
-    ``model_id`` entirely and returned the FIRST existing bundled
+    Size-aware resolution: the earlier resolver ignored ``model_id``
+    entirely and returned the FIRST existing bundled
     directory, so a leftover ``models/whisper-base/`` silently overrode
     a user-picked ``medium``/``small``/... selection -- the log line
     ``Audio fallback: model=whisper-base`` despite the GUI dropdown

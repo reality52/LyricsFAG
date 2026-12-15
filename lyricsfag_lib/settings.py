@@ -68,12 +68,17 @@ import logging
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Iterable, Optional
 
 from .audio_analysis import SUPPORTED_MODELS
 
 LOG = logging.getLogger(__name__)
+
+# Tmp files left by an interrupted save are deleted only after this
+# age, so an in-flight concurrent save is never removed.
+_TMP_KEEP_SECONDS = 86400
 
 # Allowed-value sets used by ``sanitize``. Kept in one place so the GUI and
 # the validator stay in lockstep without copy-paste drift.
@@ -197,13 +202,15 @@ def save_settings(data: dict, path: Optional[Path] = None) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
 
     # Power-loss housekeeping: an interrupted previous save can leave
-    # ``settings.json.<random>.tmp`` siblings behind. They're never
-    # read by :func:`load_settings`, but they accumulate over many
-    # crash-during-save cycles. Sweep them out before opening a fresh
-    # tmp handle so the directory stays tidy.
+    # a ``settings.json.<random>.tmp`` sibling behind. It is never read
+    # by :func:`load_settings`. Delete only tmp files that match this
+    # module's own pattern and are older than a day, so a concurrent
+    # save still in flight is never touched.
+    now = time.time()
     for leftover in p.parent.glob(p.name + ".*.tmp"):
         try:
-            leftover.unlink()
+            if now - leftover.stat().st_mtime > _TMP_KEEP_SECONDS:
+                leftover.unlink()
         except OSError:
             # Best-effort: a permission error here is harmless (the
             # user can clean manually), don't fail the whole save.

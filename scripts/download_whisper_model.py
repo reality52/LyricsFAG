@@ -41,6 +41,7 @@ Pass ``--size base`` explicitly if you want the smaller footprint.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import sys
 import time
@@ -117,6 +118,10 @@ MAX_RETRIES = 6       # larger than 3 because resume makes retries cheap.
 RETRY_BACKOFF_S = 2.0
 USER_AGENT = "lyricsfag-downloader/1.1"
 
+# Network/parse failures of the probes below. URLError (and its
+# HTTPError subclass) is an OSError; bad JSON is a ValueError.
+_NET_ERRORS = (http.client.HTTPException, OSError, ValueError)
+
 
 # -----------------------------------------------------------------------------
 # Networking helpers
@@ -155,7 +160,7 @@ def supports_partial_content(url: str) -> bool:
         if exc.code == 416:
             return True
         return False
-    except Exception:
+    except _NET_ERRORS:
         return False
 
 
@@ -226,7 +231,7 @@ def download_file(
     # 1. Probe expected size.
     try:
         expected_size = remote_file_size(url)
-    except Exception as exc:
+    except _NET_ERRORS as exc:
         if not quiet:
             print(f"  [HEAD] {url} -> {type(exc).__name__}: {exc}")
         expected_size = None
@@ -301,7 +306,7 @@ def download_file(
                 )
             return True
 
-        except Exception as exc:
+        except _NET_ERRORS + (RuntimeError,) as exc:  # RuntimeError: size mismatch below
             if attempt == retries:
                 if not quiet:
                     sys.stdout.write("\n")
@@ -329,7 +334,7 @@ def resolve_files(repo_id: str, want: Iterable[str]) -> list[str]:
     """Return the subset of ``want`` actually present in the repo."""
     try:
         siblings = set(list_repo_files(repo_id))
-    except Exception as exc:
+    except _NET_ERRORS as exc:
         print(f"  [warn] Could not list repo files: {exc}; "
               "falling back to defaults list.", file=sys.stderr)
         return list(want)

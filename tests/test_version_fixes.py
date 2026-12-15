@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import re
 import tempfile
 import unittest
@@ -67,6 +68,21 @@ class SettingsAudioSourceTests(unittest.TestCase):
                 load_settings(path),
                 {"source": "audio", "audio_model": "turbo"},
             )
+
+
+class SettingsSaveTmpCleanupTests(unittest.TestCase):
+    def test_old_tmp_deleted_recent_tmp_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "settings.json"
+            old_tmp = Path(tmp) / "settings.json.abc123.tmp"
+            recent_tmp = Path(tmp) / "settings.json.def456.tmp"
+            old_tmp.write_text("{}", encoding="utf-8")
+            recent_tmp.write_text("{}", encoding="utf-8")
+            old_mtime = os.path.getmtime(old_tmp) - 2 * 86400
+            os.utime(old_tmp, (old_mtime, old_mtime))
+            save_settings({"source": "audio"}, path)
+            self.assertFalse(old_tmp.exists())
+            self.assertTrue(recent_tmp.exists())
 
 
 class VersionTests(unittest.TestCase):
