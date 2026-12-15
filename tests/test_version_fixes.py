@@ -20,7 +20,12 @@ import requests
 
 import lyricsfag
 from lyricsfag_lib import __version__
-from lyricsfag_lib.lyrics import LRCLIB_USER_AGENT, LRCLIBClient
+from lyricsfag_lib.audio import AudioFile
+from lyricsfag_lib.lyrics import (
+    LRCLIB_USER_AGENT,
+    LRCLIBClient,
+    LyricsFetcher,
+)
 from lyricsfag_lib.settings import load_settings, sanitize, save_settings
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,6 +126,21 @@ class LRCLIBUserAgentTests(unittest.TestCase):
         self.assertEqual(
             set(session.seen_user_agents), {EXPECTED_USER_AGENT}
         )
+
+
+class FilenameBlocksAudioTests(unittest.TestCase):
+    def check(self, filename):
+        audio = AudioFile(path=Path(filename))
+        return LyricsFetcher._filename_blocks_audio(audio)
+
+    def test_karaoke_in_parentheses_blocks_audio(self):
+        self.assertTrue(self.check("Song (Karaoke).flac"))
+
+    def test_brackets_and_plain_names(self):
+        self.assertTrue(self.check("Song [Karaoke].flac"))
+        self.assertTrue(self.check("Song (Instrumental).mp3"))
+        self.assertTrue(self.check("Song (Off Vocal).flac"))
+        self.assertFalse(self.check("Song (Live).flac"))
 
 
 if __name__ == "__main__":

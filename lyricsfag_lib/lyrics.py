@@ -817,11 +817,11 @@ class LyricsFetcher:
            lowercasing, because lowercasing first would lose the
            boundary positions.
         2. **Whitespace / punctuation collapse + lowercase** -- collapses
-           any run of whitespace / ``-`` / ``_`` / ``.`` / ``\\`` to a
-           single space, then lowercases. So ``"Song-Off-Vocal.flac"``,
-           ``"song_off_vocal.flac"`` and ``"song off vocal.flac"`` all
-           normalise to ``"song off vocal"`` and match the existing
-           ``"off vocal"`` pattern.
+           any run of whitespace / ``-`` / ``_`` / ``.`` / brackets
+           (``()[]{}``) to a single space, then lowercases. So
+           ``"Song-Off-Vocal.flac"``, ``"song_off_vocal.flac"``,
+           ``"song off vocal.flac"`` and ``"Song (Karaoke).flac"`` all
+           normalise to plain words and match the existing patterns.
 
         Used to short-circuit the audio-analysis branch in :meth:`fetch`;
         the LRCLIB / Genius branches are untouched so a karaoke file
@@ -843,7 +843,7 @@ class LyricsFetcher:
             audio.path.stem,
         )
         name = re.sub(
-            r"[\s\-_.]+", " ", stem_with_camelcase_spaces.lower()
+            r"[\s\-_.()\[\]{}]+", " ", stem_with_camelcase_spaces.lower()
         ).strip()
         return bool(LyricsFetcher._INSTRUMENTAL_FILENAME_RE.search(name))
 
