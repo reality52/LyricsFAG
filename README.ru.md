@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![RU](https://img.shields.io/badge/README-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue)](README.ru.md)
-[![Latest release](https://img.shields.io/badge/release-v1.2.1-blue)](RELEASE_NOTES.md)
+[![Latest release](https://img.shields.io/badge/release-v1.2.2-blue)](RELEASE_NOTES.md)
 [![CI](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml/badge.svg)](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml)
 
 > **Проект создан с помощью ИИ.** Эта кодовая база написана при существенной
@@ -284,7 +284,7 @@ path/Artist - Album/
 [al:Gourmandises]
 [au:Laurent Boutonnat]
 [lang:fr]
-[year:2000][tool:LyricsFAG 1.2.1] 
+[year:2000][tool:LyricsFAG 1.2.2] 
 [length:04:26]
 
 [00:12.34]Moi je m'appelle Lolita
@@ -688,12 +688,20 @@ tray-колбэк, который периодически вызывает ``_o
 (вне рамок текущего релиза).
 
 
-## Текущая версия: v1.2.1
+## Текущая версия: v1.2.2
 
 Подробные заметки к релизам -- единый [`RELEASE_NOTES.md`](RELEASE_NOTES.md)
 в корне репозитория (все поставленные версии в одном файле,
 newest-first). Краткое summary каждого релиза -- ниже, чтобы
 свежий читатель не скроллил весь `RELEASE_NOTES.md`:
+
+### v1.2.2 -- Матрица CI (Python 3.10-3.13), безопасная очистка tmp в settings, узкие ошибки загружчика, LRCLIB Retry-After (patch-релиз)
+
+* **CI тестирует Python 3.10-3.13** (матрица, `fail-fast: false`).
+* **`save_settings`: безопасная очистка tmp.** Удаляются только файлы старше суток.
+* **`download_whisper_model.py`: узкие ошибки** (`_NET_ERRORS` вместо широкого `except Exception`).
+* **LRCLIB `Retry-After` при HTTP 429** учитывается (потолок 60 с).
+* Drop-in апгрейд с v1.2.1; проверка — `[tool:LyricsFAG 1.2.2]`.
 
 ### v1.2.1 -- LRC liner-notes + `--embed-in-tags` + dual-mode 2-EXE-сборка (patch-релиз)
 
@@ -703,10 +711,10 @@ newest-first). Краткое summary каждого релиза -- ниже, �
   их в LRC как `[au:]` / `[lang:]` / `[year:YYYY]` заголовки
   (каждый условен на non-empty / non-zero -- молча скипается
   на ошибочных тегах).
-* **Продюсерский кредит `[tool:LyricsFAG 1.2.1]`** штампуется
+* **Продюсерский кредит `[tool:LyricsFAG 1.2.2]`** штампуется
   на **каждой** записи `.lrc` -- файл всегда атрибутируется.
   Используйте как простейший upgrade-verifier: re-process'ните
-  один файл и ищите `[tool:LyricsFAG 1.2.1]` в результирующем
+  один файл и ищите `[tool:LyricsFAG 1.2.2]` в результирующем
   `.lrc`.
 * **`--embed-in-tags` opt-in запись тегов.** При передаче нового
   CLI-флага (или галочки "Embed lyrics in tags" в GUI) LyricsFAG

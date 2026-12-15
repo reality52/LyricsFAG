@@ -3,7 +3,7 @@
 [![GitHub repo](https://img.shields.io/badge/GitHub-reality52%2FLyricsFAG-181717?logo=github)](https://github.com/reality52/LyricsFAG)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Latest release](https://img.shields.io/badge/release-v1.2.1-blue)](RELEASE_NOTES.md)
+[![Latest release](https://img.shields.io/badge/release-v1.2.2-blue)](RELEASE_NOTES.md)
 [![CI](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml/badge.svg)](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml)
 
 > **AI-assisted project.** This codebase was written with substantial help
@@ -307,7 +307,7 @@ path/Artist - Album/
 [al:Gourmandises]
 [au:Laurent Boutonnat]
 [lang:fr]
-[year:2000][tool:LyricsFAG 1.2.1] 
+[year:2000][tool:LyricsFAG 1.2.2] 
 [length:04:26]
 
 [00:12.34]Moi je m'appelle Lolita
@@ -330,7 +330,7 @@ A few things worth knowing about the headers:
 * `[tool:LyricsFAG X.Y.Z]` is emitted on **every** write by `process_one()`
   unconditionally, so the running library version is always stamped
   into the file. Use it as the cheapest upgrade-verifier: re-process a
-  single file and look for `[tool:LyricsFAG 1.2.1]` in the resulting
+  single file and look for `[tool:LyricsFAG 1.2.2]` in the resulting
   `.lrc`. *(New in v1.2.1; bumped on every release.)*
 * `[length:]` is emitted when the source audio's duration is known.
 
@@ -706,12 +706,26 @@ with a tray icon callback that calls ``_on_start`` periodically (out of scope
 for the current release).
 
 
-## Current version: v1.2.1
+## Current version: v1.2.2
 
 Detailed release notes for every shipped version live in
 [`RELEASE_NOTES.md`](RELEASE_NOTES.md) -- one consolidated reverse-chronological
 changelog. The big-picture per-release changes are summarised below so a fresh
 reader doesn't have to scroll all the way through `RELEASE_NOTES.md`:
+
+### v1.2.2 -- CI matrix (Python 3.10-3.13), safe settings tmp cleanup, narrower downloader errors, LRCLIB Retry-After (patch release)
+
+* **CI tests Python 3.10-3.13.** The workflow runs a matrix with
+  `fail-fast: false`, so one failing version no longer cancels the rest.
+* **`save_settings` tmp cleanup is age-guarded.** Stale
+  `settings.json.<random>.tmp` files are deleted only after a day
+  (`_TMP_KEEP_SECONDS`), so a concurrent save in flight is never removed.
+* **`download_whisper_model.py` catches narrower errors.** Broad
+  `except Exception` probes became one shared `_NET_ERRORS` tuple
+  (`http.client.HTTPException`, `OSError`, `ValueError`).
+* **LRCLIB `Retry-After` on HTTP 429** is honored (capped at 60 s).
+* No CLI/GUI surface change and no `settings.json` migration; drop-in
+  upgrade from v1.2.1. Verify with `[tool:LyricsFAG 1.2.2]`.
 
 ### v1.2.1 -- LRC liner-notes + `--embed-in-tags` + dual-mode 2-EXE build (patch release)
 
@@ -721,10 +735,10 @@ reader doesn't have to scroll all the way through `RELEASE_NOTES.md`:
   LRC as `[au:]` / `[lang:]` / `[year:YYYY]` headers (each header
   is conditional on a non-empty / non-zero value -- silent skip on
   malformed tags).
-* **`[tool:LyricsFAG 1.2.1]` producer credit** stamped on **every**
+* **`[tool:LyricsFAG 1.2.2]` producer credit** stamped on **every**
   `.lrc` write so the file is always attributable. Use it as the
   cheapest upgrade-verifier: re-process a single file and look for
-  `[tool:LyricsFAG 1.2.1]` in the resulting `.lrc`.
+  `[tool:LyricsFAG 1.2.2]` in the resulting `.lrc`.
 * **`--embed-in-tags` opt-in tag embedding.** `--embed-in-tags` (CLI)
   / "Embed lyrics in tags" (GUI) writes a plain-text lyrics tag into
   each audio file's native metadata -- ID3 `USLT` (UTF-8, lang='eng')

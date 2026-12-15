@@ -5,6 +5,42 @@ version. New releases prepend their note to the top of this file;
 see [`RELEASE_PROCESS.md`](RELEASE_PROCESS.md) for the ship-it
 process.*
 
+# LyricsFAG v1.2.2 — release notes
+
+*Shipped 2026-12-15. Patch release (v1.2.1 → v1.2.2): CI matrix, a settings
+tmp-cleanup guard, narrower downloader error handling, and LRCLIB
+`Retry-After` support. No CLI/GUI surface change, no
+`settings.json` migration.*
+
+## TL;DR
+
+* **CI now tests Python 3.10–3.13** (matrix, `fail-fast: false`). A failure on
+  one version no longer cancels the others.
+* **`save_settings` tmp cleanup is safe for concurrent saves.** Only tmp files
+  older than a day (`_TMP_KEEP_SECONDS`) that match this module's pattern are
+deleted, so a save still in flight is never removed.
+* **`download_whisper_model.py` catches narrower errors.** The broad
+  `except Exception` probes became one shared `_NET_ERRORS` tuple
+  (`http.client.HTTPException`, `OSError`, `ValueError`); `URLError` is an
+  `OSError` subclass and bad JSON is a `ValueError`, so network and parse
+  failures still fall back, and programming errors surface instead of being
+  swallowed.
+* **LRCLIB `Retry-After` is honored on HTTP 429** (capped at 60 s;
+  seconds or HTTP-date; invalid values fall back to the fixed backoff).
+
+## Upgrade notes
+
+* No code-level migration is required. Drop-in upgrade from v1.2.1.
+* `[tool:LyricsFAG 1.2.2]` is the upgrade verifier.
+
+## Files changed
+
+* `.github/workflows/ci.yml`: Python matrix 3.10–3.13.
+* `lyricsfag_lib/settings.py`: age-guarded tmp cleanup.
+* `scripts/download_whisper_model.py`: `_NET_ERRORS` instead of broad catches.
+* `lyricsfag_lib/lyrics.py`: `Retry-After` support in `_get_with_retry`.
+* Tests: `SettingsSaveTmpCleanupTests`, offline LRCLIB client tests.
+
 # LyricsFAG v1.2.1 — release notes
 
 *Shipped 2026-07-08. Patch release (v1.2.0 → v1.2.1) **form**; force-re-released under the same tag after the `--embed-in-tags` opt-in tag-embedding work and the 2-EXE single dual-mode build refactor landed. Read together with the `v1.2.0` release above for the full picture.*
@@ -225,6 +261,28 @@ inspecting exceptions themselves.
 * Existing `audio.py` callers don't break:
   `AudioFile(path=Path("x.flac"))` still works because every
   new field has a default.
+
+# LyricsFAG v1.2.2 — заметки о релизе
+
+*Выпущено 2026-12-15. Patch-релиз (v1.2.1 → v1.2.2):
+матрица CI, защита очистки tmp в settings,
+более узкий обработ ошибок в загружчике
+и поддержка `Retry-After` в LRCLIB. Без изменей
+CLI/GUI-поверхности, миграций `settings.json` не требуется.*
+
+## TL;DR
+
+* **CI теперь тестирует Python 3.10–3.13** (матрица, `fail-fast: false`).
+* **`save_settings`: безопасная очистка tmp.** Удаляются
+  только файлы старше суток (`_TMP_KEEP_SECONDS`).
+* **`download_whisper_model.py`: узкие ошибки.** Широкие
+  `except Exception` заменены на `_NET_ERRORS`.
+* **LRCLIB `Retry-After` учитывается при HTTP 429** (потолок 60 с).
+
+## Заметки по обновлению
+
+* Миграция не требуется. Drop-in апгрейд с v1.2.1.
+* `[tool:LyricsFAG 1.2.2]` — проверка обновления.
 
 # LyricsFAG v1.2.1 — заметки о релизе
 

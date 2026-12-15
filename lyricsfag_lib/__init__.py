@@ -10,7 +10,7 @@ update this BEFORE bumping the corresponding subsection in
 ``RELEASE_NOTES.md`` so the version is consistent across git history.
 """
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 
 # ---- HuggingFace cache redirect (must run before huggingface_hub) ------
 # faster-whisper downloads plain model-size ids ("base", "turbo", ...)

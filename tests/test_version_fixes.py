@@ -30,7 +30,7 @@ from lyricsfag_lib.lyrics import (
 from lyricsfag_lib.settings import load_settings, sanitize, save_settings
 
 ROOT = Path(__file__).resolve().parent.parent
-EXPECTED_VERSION = "1.2.1"
+EXPECTED_VERSION = "1.2.2"
 EXPECTED_USER_AGENT = (
     f"LyricsFAG/{EXPECTED_VERSION} (https://github.com/reality52/LyricsFAG)"
 )
