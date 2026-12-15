@@ -4,6 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Latest release](https://img.shields.io/badge/release-v1.2.1-blue)](RELEASE_NOTES.md)
+[![CI](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml/badge.svg)](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml)
 
 > **AI-assisted project.** This codebase was written with substantial help
 > from an AI coding assistant ([Codebuff](https://codebuff.com), model
@@ -665,6 +666,35 @@ LyricsFAG/
 │   └── demucs/              # demucs weights (bundled when populated)
 └── test/                    # Alizée test album
 ```
+
+
+## Development
+
+For working on the code itself you need Python 3.10+ and `git`.
+
+1. Install the runtime and development dependencies:
+
+   ```bash
+   pip install -r requirements.txt -r requirements-dev.txt
+   ```
+
+   Add `-r requirements-audio.txt` too if you need the local audio
+   analysis stack (Whisper + Demucs).
+
+2. Run the linter:
+
+   ```bash
+   python -m ruff check .
+   ```
+
+3. Run the unit tests:
+
+   ```bash
+   python -m unittest discover -s tests -v
+   ```
+
+CI runs these same lint and test commands on every push and pull request;
+see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 
 ## Tray / background mode

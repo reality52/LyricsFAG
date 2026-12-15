@@ -5,6 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![RU](https://img.shields.io/badge/README-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-blue)](README.ru.md)
 [![Latest release](https://img.shields.io/badge/release-v1.2.1-blue)](RELEASE_NOTES.md)
+[![CI](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml/badge.svg)](https://github.com/reality52/LyricsFAG/actions/workflows/ci.yml)
 
 > **Проект создан с помощью ИИ.** Эта кодовая база написана при существенной
 > помощи AI-кодинг-ассистента ([Codebuff](https://codebuff.com), модель
@@ -647,6 +648,35 @@ LyricsFAG/
 │   └── demucs/              # веса demucs (вшиваются, когда заполнено)
 └── test/                    # тестовый альбом Alizée
 ```
+
+
+## Разработка
+
+Для работы над кодом нужны Python 3.10+ и `git`.
+
+1. Установите зависимости для запуска и разработки:
+
+   ```bash
+   pip install -r requirements.txt -r requirements-dev.txt
+   ```
+
+   Добавьте `-r requirements-audio.txt`, если нужен локальный
+   аудиоанализ (Whisper + Demucs).
+
+2. Запустите линтер:
+
+   ```bash
+   python -m ruff check .
+   ```
+
+3. Запустите юнит-тесты:
+
+   ```bash
+   python -m unittest discover -s tests -v
+   ```
+
+CI запускает эти же команды линтера и тестов на каждый push и pull
+request; см. [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 
 ## Фоновый / tray-режим

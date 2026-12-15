@@ -13,6 +13,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
@@ -37,9 +39,15 @@ LRCLIB_TIMEOUT = 15
 LRCLIB_USER_AGENT = f"LyricsFAG/{__version__} (https://github.com/reality52/LyricsFAG)"
 # Total tries per request (first try + repeats) when LRCLIB answers 429
 # (rate limited) or 5xx (server error).  The pause grows with each try:
-# ``LRCLIB_RETRY_DELAY * attempt`` seconds (1 s, then 2 s, ...).
+# ``LRCLIB_RETRY_DELAY * attempt`` seconds (1 s, then 2 s, ...).  On 429
+# a valid ``Retry-After`` header replaces that fixed pause.  The server
+# value is capped at ``LRCLIB_RETRY_AFTER_MAX`` seconds: a header of
+# 3600 (or a far-future date, or infinity) must not stall a batch
+# download for that long.  A capped wait may retry early and get
+# another 429, which simply repeats the capped pause.
 LRCLIB_RETRIES = 3
 LRCLIB_RETRY_DELAY = 1.0
+LRCLIB_RETRY_AFTER_MAX = 60.0
 # Search fallback (used when ``/get`` returns 404): a candidate must be
 # within this many seconds of our track length, when both are known, and
 # must share at least this share of title words.
@@ -241,6 +249,39 @@ class LRCLIBClient:
         # ``setdefault`` would never take effect.
         self.session.headers["User-Agent"] = LRCLIB_USER_AGENT
 
+    @staticmethod
+    def _retry_after_delay(resp: requests.Response, fallback: float) -> float:
+        """Seconds to wait after a 429, from its ``Retry-After`` header.
+
+        The header is either delta-seconds or an HTTP-date.  A missing,
+        unparsable or negative value returns ``fallback`` (the fixed
+        growing pause), so a broken header never blocks the retry.
+        A valid value above :data:`LRCLIB_RETRY_AFTER_MAX` is cut down
+        to that cap (infinity included), so one header cannot stall a
+        batch download for an hour or forever.
+        """
+        raw = (resp.headers.get("Retry-After") or "").strip()
+        if not raw:
+            return fallback
+        try:
+            value = float(raw)
+        except ValueError:
+            try:
+                when = parsedate_to_datetime(raw)
+            except (TypeError, ValueError):
+                return fallback
+            if when is None:
+                return fallback
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            value = (when - datetime.now(timezone.utc)).total_seconds()
+        # ``value != value`` is NaN: ``float("nan")`` parses, but ``< 0``
+        # is False for NaN and ``min`` keeps it, so guard for it here --
+        # a NaN delay would crash ``time.sleep``.
+        if value < 0 or value != value:
+            return fallback
+        return min(value, LRCLIB_RETRY_AFTER_MAX)
+
     def _get_with_retry(
         self, url: str, params: dict,
     ) -> tuple[Optional[requests.Response], Optional[str]]:
@@ -266,8 +307,10 @@ class LRCLIBClient:
             if attempt == LRCLIB_RETRIES - 1:
                 return None, reason
             delay = LRCLIB_RETRY_DELAY * (attempt + 1)
+            if resp.status_code == 429:
+                delay = self._retry_after_delay(resp, delay)
             LOG.info(
-                "lrclib: %s, retrying in %.0fs (try %d/%d)",
+                "lrclib: %s, retrying in %gs (try %d/%d)",
                 reason, delay, attempt + 2, LRCLIB_RETRIES,
             )
             time.sleep(delay)
