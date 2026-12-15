@@ -154,7 +154,7 @@ def extract_plain_lyrics(doc: "LRCDocument") -> str:
     * **timestamps** -- ``[mm:ss.cc]`` prefixes are dropped; we only
       return the lyric text column.
     * **blank line runs** -- consecutive empties collapse, and any
-      trailing blanк is trimmed, so an embedded tag doesn't pad-spam
+      trailing blank is trimmed, so an embedded tag doesn't pad-spam
       the user's music player.
 
     Does **NOT** include:

@@ -31,7 +31,7 @@ crash the GUI on startup -- it will silently fall back to the default.
 * ``use_audio_analysis``  ``bool``
 * ``embed_in_tags``       ``bool``  (opt-in ID3/Vorbis/MP4/WMA/APEv2
                                        lyric tag write)
-* ``source``              ``str`` in ``{"auto", "lrclib", "genius"}``
+* ``source``              ``str`` in ``{"auto", "lrclib", "genius", "audio"}``
 * ``genius_token``        ``str``  (plaintext; see SECURITY note below)
 * ``audio_model``         ``str``  in ``SUPPORTED_MODELS``
 * ``audio_model_path``    ``str``  (may be empty)
@@ -77,7 +77,7 @@ LOG = logging.getLogger(__name__)
 
 # Allowed-value sets used by ``sanitize``. Kept in one place so the GUI and
 # the validator stay in lockstep without copy-paste drift.
-_VALID_SOURCES: frozenset[str] = frozenset({"auto", "lrclib", "genius"})
+_VALID_SOURCES: frozenset[str] = frozenset({"auto", "lrclib", "genius", "audio"})
 _VALID_DEVICES: frozenset[str] = frozenset({"auto", "cuda", "cpu"})
 _VALID_AUDIO_MODELS: frozenset[str] = frozenset(SUPPORTED_MODELS)
 

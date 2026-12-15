@@ -110,7 +110,7 @@ _DEMUCS_OK: Optional[bool] = None
 # logging configuration -- a user running this CLI directly
 # (``python scripts/download_demucs_model.py --verify``) should see the
 # line on stderr regardless of the root logger level.
-from lyricsfag_lib._torch_compat import ensure_torch_load_patched
+from lyricsfag_lib._torch_compat import ensure_torch_load_patched  # noqa: E402
 
 
 # -----------------------------------------------------------------------------

@@ -244,7 +244,6 @@ def download_file(
     # If we don't know the total size, Range is unreliable -- skip it.
 
     # 4. Loop with resume.
-    last_exc: Exception | None = None
     for attempt in range(1, retries + 1):
         if dest.exists():
             resume_from = dest.stat().st_size
@@ -303,7 +302,6 @@ def download_file(
             return True
 
         except Exception as exc:
-            last_exc = exc
             if attempt == retries:
                 if not quiet:
                     sys.stdout.write("\n")

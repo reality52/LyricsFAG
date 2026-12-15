@@ -4,56 +4,6 @@
 version. New releases prepend their note to the top of this file;
 see [`RELEASE_PROCESS.md`](RELEASE_PROCESS.md) for the ship-it
 process.*
-# LyricsFAG v0.9b — release notes
-
-*Shipped 2026-09-12. Pre-release cut per maintainer request; this version is
-held until the maintainer says otherwise — do not renumber or bump past it
-without an explicit go-ahead.*
-
-## What's in this build
-
-Two functional changes ride in this cut, both already committed as
-`a4b4b06`:
-
-### fix(audio): the requested Whisper size is now honoured
-
-The bundled-dir resolver in `_resolve_model_path()` returned the FIRST
-existing `models/whisper-*/` directory and treated the requested model id
-as informational, so a leftover `models/whisper-base/` silently overrode a
-user-picked `medium`/`small`/… selection — the log said
-`Audio fallback: model=whisper-base` while the GUI dropdown said `medium`.
-
-Resolution is now **size-aware**:
-
-* an exact-size `models/whisper-<model_id>/` match always wins;
-* dev runs fall through to the HuggingFace cache for the requested size
-  (auto-download on first use), with an INFO line noting the skipped
-  bundled dir;
-* only the frozen portable `.exe` substitutes the bundled size — loudly
-  WARNING-ed, never silent — to preserve its offline-first contract;
-* explicit `--audio-model-path` / GUI "Model path" still wins over
-  everything.
-
-### feat(audio): `turbo` Whisper model
-
-The `turbo` alias (faster-whisper's name for `large-v3-turbo`,
-`mobiuslabsgmbh/faster-whisper-large-v3-turbo`, ~810 MB) is now selectable
-everywhere: `SUPPORTED_MODELS`, the CLI `--audio-model` choices, the GUI
-model dropdown (via `SUPPORTED_MODELS`), the download-hint table, and
-`build-portable.bat` bundling (priority: small → turbo → base).
-`requirements-audio.txt` floor bumped to `faster-whisper>=1.0.3` — the
-version where the alias exists. Turbo is large-v3-grade accuracy at
-roughly 8× the decode speed; the best speed/quality tradeoff for music
-currently in the ladder.
-
-## Notes for this particular tag
-
-* The `__version__` string is `0.9b` — a non-numeric pre-release form,
-  intentionally outside the historical `X.Y.Z` ladder. The
-  `[tool:LyricsFAG 0.9b]` stamp in freshly written `.lrc` files is the
-  cheapest way to verify a run came from this build.
-* The previous `X.Y.Z` release chain (`v1.2.1` and earlier tags) remains
-  untouched in history.
 
 # LyricsFAG v1.2.1 — release notes
 

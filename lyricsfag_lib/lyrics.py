@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
@@ -25,6 +26,7 @@ try:
 except ImportError:  # pragma: no cover - optional at runtime
     lyricsgenius = None  # type: ignore[assignment]
 
+from . import __version__
 from .audio import AudioFile
 from .lrc import LRCDocument, split_synced_text
 
@@ -32,7 +34,17 @@ LOG = logging.getLogger(__name__)
 
 LRCLIB_BASE = "https://lrclib.net/api"
 LRCLIB_TIMEOUT = 15
-LRCLIB_USER_AGENT = "LyricsFAG/0.1 (https://github.com/local/lyricsfag)"
+LRCLIB_USER_AGENT = f"LyricsFAG/{__version__} (https://github.com/reality52/LyricsFAG)"
+# Total tries per request (first try + repeats) when LRCLIB answers 429
+# (rate limited) or 5xx (server error).  The pause grows with each try:
+# ``LRCLIB_RETRY_DELAY * attempt`` seconds (1 s, then 2 s, ...).
+LRCLIB_RETRIES = 3
+LRCLIB_RETRY_DELAY = 1.0
+# Search fallback (used when ``/get`` returns 404): a candidate must be
+# within this many seconds of our track length, when both are known, and
+# must share at least this share of title words.
+LRCLIB_DURATION_TOLERANCE = 2.0
+LRCLIB_SEARCH_MIN_TITLE_MATCH = 0.5
 
 # Genius API access token (free at https://genius.com/api-clients).  When
 # omitted, the library silently skips Genius and reports "no token".
@@ -224,47 +236,53 @@ class LRCLIBClient:
 
     def __init__(self, session: Optional[requests.Session] = None) -> None:
         self.session = session or requests.Session()
-        self.session.headers.setdefault("User-Agent", LRCLIB_USER_AGENT)
+        # Assign instead of ``setdefault``: ``requests.Session`` already
+        # ships a default ``python-requests/X`` User-Agent, so
+        # ``setdefault`` would never take effect.
+        self.session.headers["User-Agent"] = LRCLIB_USER_AGENT
 
-    def get(
-        self,
+    def _get_with_retry(
+        self, url: str, params: dict,
+    ) -> tuple[Optional[requests.Response], Optional[str]]:
+        """GET ``url`` with a pause between tries on 429 and 5xx.
+
+        Returns ``(response, None)`` on any final answer, or
+        ``(None, reason)`` when the network failed or all tries ran out.
+        404 and other 4xx answers are returned at once -- they are not
+        worth a repeat.
+        """
+        for attempt in range(LRCLIB_RETRIES):
+            try:
+                resp = self.session.get(url, params=params, timeout=LRCLIB_TIMEOUT)
+            except requests.RequestException as exc:
+                return None, f"network error: {exc}"
+            retryable = resp.status_code == 429 or resp.status_code >= 500
+            if not retryable:
+                return resp, None
+            reason = (
+                "rate limited" if resp.status_code == 429
+                else f"server error {resp.status_code}"
+            )
+            if attempt == LRCLIB_RETRIES - 1:
+                return None, reason
+            delay = LRCLIB_RETRY_DELAY * (attempt + 1)
+            LOG.info(
+                "lrclib: %s, retrying in %.0fs (try %d/%d)",
+                reason, delay, attempt + 2, LRCLIB_RETRIES,
+            )
+            time.sleep(delay)
+        return None, "rate limited"  # pragma: no cover - loop always returns
+
+    @staticmethod
+    def _result_from_data(
+        data: dict,
         *,
         artist: str,
         title: str,
-        album: str = "",
-        duration: float = 0.0,
+        album: str,
+        duration: float,
     ) -> LyricsResult | LyricsFailure:
-        url = f"{LRCLIB_BASE}/get"
-        params = {
-            "artist_name": artist,
-            "track_name": title,
-        }
-        if album:
-            params["album_name"] = album
-        if duration > 0:
-            params["duration"] = int(round(duration))
-
-        try:
-            resp = self.session.get(url, params=params, timeout=LRCLIB_TIMEOUT)
-        except requests.RequestException as exc:
-            return LyricsFailure("lrclib", f"network error: {exc}")
-
-        if resp.status_code == 404:
-            return LyricsFailure("lrclib", "no match")
-        if resp.status_code == 429:
-            return LyricsFailure("lrclib", "rate limited")
-        if resp.status_code >= 500:
-            return LyricsFailure("lrclib", f"server error {resp.status_code}")
-        if not resp.ok:
-            return LyricsFailure("lrclib", f"HTTP {resp.status_code}")
-
-        try:
-            data = resp.json()
-        except ValueError as exc:
-            return LyricsFailure("lrclib", f"bad json: {exc}")
-        if not isinstance(data, dict):
-            return LyricsFailure("lrclib", "unexpected payload shape")
-
+        """Turn one LRCLIB record into a :class:`LyricsResult`."""
         synced = (data.get("syncedLyrics") or "").strip()
         plain = (data.get("plainLyrics") or "").strip()
 
@@ -296,6 +314,131 @@ class LRCLIBClient:
                 )
                 if v
             },
+        )
+
+    def get(
+        self,
+        *,
+        artist: str,
+        title: str,
+        album: str = "",
+        duration: float = 0.0,
+    ) -> LyricsResult | LyricsFailure:
+        url = f"{LRCLIB_BASE}/get"
+        params = {
+            "artist_name": artist,
+            "track_name": title,
+        }
+        if album:
+            params["album_name"] = album
+        if duration > 0:
+            params["duration"] = int(round(duration))
+
+        resp, error = self._get_with_retry(url, params)
+        if error is not None:
+            return LyricsFailure("lrclib", error)
+
+        if resp.status_code == 404:
+            # ``/get`` needs an exact artist + title + duration match.
+            # A small tag difference makes it miss, so ask ``/search``
+            # and pick the closest record instead.
+            return self._search(
+                artist=artist, title=title, album=album, duration=duration,
+            )
+        if not resp.ok:
+            return LyricsFailure("lrclib", f"HTTP {resp.status_code}")
+
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            return LyricsFailure("lrclib", f"bad json: {exc}")
+        if not isinstance(data, dict):
+            return LyricsFailure("lrclib", "unexpected payload shape")
+
+        return self._result_from_data(
+            data, artist=artist, title=title, album=album, duration=duration,
+        )
+
+    def _search(
+        self,
+        *,
+        artist: str,
+        title: str,
+        album: str = "",
+        duration: float = 0.0,
+    ) -> LyricsResult | LyricsFailure:
+        """Search fallback: pick the best record from ``/api/search``.
+
+        A candidate is dropped when its length differs from ours by more
+        than :data:`LRCLIB_DURATION_TOLERANCE` seconds (only when both
+        lengths are known), or when its title shares too few words with
+        our title.  The rest are ranked by title match, then synced over
+        plain, then closest length.
+        """
+        url = f"{LRCLIB_BASE}/search"
+        params: dict[str, str] = {}
+        if title:
+            params["track_name"] = title
+        if artist:
+            params["artist_name"] = artist
+        if album:
+            params["album_name"] = album
+        if not params:
+            params["q"] = f"{artist} {title}".strip()
+
+        resp, error = self._get_with_retry(url, params)
+        if error is not None:
+            return LyricsFailure("lrclib", error)
+        if not resp.ok:
+            return LyricsFailure("lrclib", f"search HTTP {resp.status_code}")
+
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            return LyricsFailure("lrclib", f"bad search json: {exc}")
+        if not isinstance(data, list):
+            return LyricsFailure("lrclib", "unexpected search payload shape")
+
+        query_tokens = _genius_match_tokens(title)
+        best: Optional[dict] = None
+        best_key: Optional[tuple[float, int, float]] = None
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            item_title = item.get("trackName") or ""
+            title_match = (
+                _overlap_coef(query_tokens, _genius_match_tokens(item_title))
+                if query_tokens else 1.0
+            )
+            if title_match < LRCLIB_SEARCH_MIN_TITLE_MATCH:
+                continue
+            try:
+                item_duration = float(item.get("duration") or 0.0)
+            except (TypeError, ValueError):
+                item_duration = 0.0
+            diff = 0.0
+            if duration > 0 and item_duration > 0:
+                diff = abs(item_duration - duration)
+                if diff > LRCLIB_DURATION_TOLERANCE:
+                    continue
+            if not (item.get("syncedLyrics") or item.get("plainLyrics")):
+                continue
+            key = (
+                title_match,
+                1 if (item.get("syncedLyrics") or "").strip() else 0,
+                -diff,
+            )
+            if best_key is None or key > best_key:
+                best, best_key = item, key
+
+        if best is None:
+            return LyricsFailure("lrclib", "no match")
+        LOG.debug(
+            "lrclib: /search matched %r by %r (title match %.2f)",
+            best.get("trackName"), best.get("artistName"), best_key[0],
+        )
+        return self._result_from_data(
+            best, artist=artist, title=title, album=album, duration=duration,
         )
 
 
@@ -469,12 +612,12 @@ def _classify_genius_text(text: str) -> tuple[bool, str]:
     # is mostly cosmetic -- ``splitlines()`` already walks the body --
     # but it makes the early-exit obvious to readers.
     head = list(islice(
-        (l.strip() for l in text.splitlines() if l.strip()),
+        (line.strip() for line in text.splitlines() if line.strip()),
         _GENIUS_INDEX_HEAD_LEN,
     ))
     if len(head) >= 10:
         single_ascii_alpha = sum(
-            1 for l in head if len(l) == 1 and l.isascii() and l.isalpha()
+            1 for line in head if len(line) == 1 and line.isascii() and line.isalpha()
         )
         if single_ascii_alpha >= _GENIUS_INDEX_HEAD_MIN_SINGLE_CHARS:
             return True, "alphabet-navigation header detected"
@@ -640,13 +783,6 @@ class LyricsFetcher:
         # the whitespace/hyphen normalisation, but kept per user
         # request for grep-ability.
         "no-vocal",
-        # SEMANTIC NOTE: "acapella" / "акапелла" literally mean
-        # "vocal-only, no instruments" -- the OPPOSITE of instrumental.
-        # Whisper CAN transcribe these (there are vocals to transcribe).
-        # Added per user request; remove these two entries if skipping
-        # Whisper on a cappella files turns out to be undesirable.
-        "acapella",
-        "акапелла",
         # Russian equivalents of the English patterns above. The same
         # normalisation (CamelCase split + whitespace/punctuation
         # collapse) catches the usual variants.

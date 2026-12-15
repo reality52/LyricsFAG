@@ -126,7 +126,7 @@ Read in another language: [Русский (`README.ru.md`)](README.ru.md).
    (`faster-whisper`, `demucs`) from `requirements-audio.txt`:
 
    ```bat
-   REM Whisper weights (~150 MB for the default 'base' size).
+   REM Whisper weights (~150 MB for the 'base' size).
    python scripts\download_whisper_model.py --size base
 
    REM Demucs weights for the default 'htdemucs_ft' (~336 MB:
@@ -228,6 +228,7 @@ options:
   --color {auto|always|never}
                              ANSI colours. Default: auto (TTY only).
   --limit N                  Stop after writing N files (0 = no limit).
+  --version                  Show the program version and exit.
   -h, --help                 Show this help.
 ```
 
@@ -378,10 +379,11 @@ Model sizes (CPU-laptop-friendly):
 | Model      | Size  | Speed vs. realtime (CPU) | Quality note                        |
 |------------|-------|--------------------------|-------------------------------------|
 | `tiny`     | ~75 MB | ~10-30x                   | Fast; tends to hallucinate on long instrumentals. |
-| `base`     | ~150 MB| ~3-10x                    | **Default**; balanced for most music.            |
+| `base`     | ~150 MB| ~3-10x                    | Low-footprint fallback for slow machines.        |
 | `small`    | ~500 MB| ~1-3x                     | Cleaner LRC timestamps; noticeably slower.       |
 | `medium`   | ~1.5 GB| < realtime                | Highest accuracy; significant CPU+RAM cost.      |
 | `large-v3` | ~3 GB  | < realtime                | Best accuracy; GPU strongly recommended.         |
+| `turbo`    | ~1.6 GB| < realtime                | **Default** (CLI and GUI); large-v3 quality, ~8x faster; GPU recommended. |
 
 ### What ends up on disk
 
@@ -490,7 +492,7 @@ variants. Each variant produces **one dual-mode `.exe`** into the
 | Variant      | Output binary                 | Footprint   | Audio analysis                          | Network on first run |
 |--------------|-------------------------------|-------------|-----------------------------------------|----------------------|
 | **lite**     | `dist\LyricsFAG-Lite.exe`      | **~50 MB**  | **Not supported** (LRCLIB + Genius only)| No  -- audio analysis is unavailable (lite users get a `LyricsFailure` hint pointing at the standard/portable build) |
-| **standard** | `dist\LyricsFAG-Standard.exe`  | **~300 MB** | Full Whisper (default `base`) + Demucs (`htdemucs_ft`), CPU-only | Yes -- whisper + demucs weights download on first `--use-audio-analysis` use |
+| **standard** | `dist\LyricsFAG-Standard.exe`  | **~300 MB** | Full Whisper (default `turbo`) + Demucs (`htdemucs_ft`), CPU-only | Yes -- whisper + demucs weights download on first `--use-audio-analysis` use |
 | **portable** | `dist\LyricsFAG-Portable.exe`  | **~4 GB**   | Full Whisper (default `small`) + Demucs (`htdemucs_ft`) + CUDA + bundled weights | No  -- fully offline once the helper scripts below pre-seed `models\whisper-small\` and `models\demucs\` |
 
 > **Why is lite ~50 MB, standard ~300 MB, but portable ~4 GB?**

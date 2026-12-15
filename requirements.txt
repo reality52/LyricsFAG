@@ -18,6 +18,6 @@ lyricsgenius>=3.0
 # the pre-seeded model weights and lands at ~3.5 GB on disk.
 #
 # See ``requirements-audio.txt`` for the audio-stack deps and
-# ``README.md`` \u2192 "Building the executable" for the per-variant size
+# ``README.md`` → "Building the executable" for the per-variant size
 # table and the exact install command for dev runs that want
 # Whisper + Demucs on the command line.

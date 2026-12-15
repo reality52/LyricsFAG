@@ -71,7 +71,7 @@ LOG = logging.getLogger(__name__)
 # pickles ``HTDemucs`` / ``fractions.Fraction`` / ... that the strict
 # unpickler rejects; we disable ``weights_only`` for ``.th`` files only
 # to keep the safe default for other ``torch.load`` callers).
-from ._torch_compat import ensure_torch_load_patched
+from ._torch_compat import ensure_torch_load_patched  # noqa: E402
 
 
 # Recognised Whisper model ids (passed to ``WhisperModel(model_size_or_path=...)``).

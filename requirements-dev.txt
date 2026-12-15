@@ -1,0 +1,2 @@
+# Development dependencies (lint only; not needed to run LyricsFAG).
+ruff==0.17.7

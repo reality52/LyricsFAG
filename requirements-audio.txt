@@ -4,7 +4,7 @@
 # This is a SEPARATE file from ``requirements.txt`` so the ``lite``
 # PyInstaller build can ship without ``torch`` and stay at the
 # documented ~50 MB footprint.  See ``build-lite.bat`` and
-# ``README.md`` \u2192 "Building the executable" for the full
+# ``README.md`` → "Building the executable" for the full
 # per-variant contract.
 #
 # Who installs this file?
@@ -52,7 +52,7 @@ faster-whisper>=1.0.3
 # bloat the resulting .exe by 4 GB.
 demucs>=4.0
 
-# Defensive fallback for Demucs \u2192 Whisper sample-rate conversion when
+# Defensive fallback for Demucs → Whisper sample-rate conversion when
 # torchaudio isn't available (demucs v4 normally ships it as a
 # dependency, but we keep scipy in there as a numeric polyphase
 # backup).

@@ -17,12 +17,14 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-import sys, re
+import re
+import sys
 import time
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Optional
 
 # Allow `python lyricsfag.py` from the project root without setup headaches.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -39,10 +41,9 @@ from lyricsfag_lib.lyrics import (  # noqa: E402
     ENV_GENIUS_TOKEN,
     LyricsFailure,
     LyricsFetcher,
-    LyricsResult,
 )
 from lyricsfag_lib.lrc import extract_plain_lyrics, write_lrc  # noqa: E402
-from lyricsfag_lib.tags import EmbedResult, embed_lyrics  # noqa: E402
+from lyricsfag_lib.tags import embed_lyrics  # noqa: E402
 from lyricsfag_lib import __version__ as _LIBRARY_VERSION  # noqa: E402
 
 LOG = logging.getLogger("lyricsfag")
@@ -259,6 +260,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=0,
         help="Stop after writing this many LRC files. 0 = no limit.",
+    )
+    p.add_argument(
+        "--version",
+        action="version",
+        version=f"LyricsFAG {_LIBRARY_VERSION}",
+        help="Show the program version and exit.",
     )
     return p
 

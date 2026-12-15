@@ -283,13 +283,14 @@ def iter_audio_files(root: Path, recursive: bool = True) -> Iterator[AudioFile]:
         return
 
     if recursive:
-        for dirpath, _dirnames, filenames in os.walk(root):
-            for name in filenames:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames.sort()
+            for name in sorted(filenames):
                 p = Path(dirpath) / name
                 if is_audio(p):
                     yield parse_audio(p)
     else:
-        for p in root.iterdir():
+        for p in sorted(root.iterdir()):
             if p.is_file() and is_audio(p):
                 yield parse_audio(p)
 
